@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.local
+*.log
+dist/
+dist-ssr/
+.build/
+.vercel/
+.DS_Store
+*.local
