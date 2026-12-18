@@ -47,6 +47,9 @@ export default function MyTeams() {
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [competitions, setCompetitions] = useState([]);
+  const [competitionsLoading, setCompetitionsLoading] = useState(true);
+  const [competitionsError, setCompetitionsError] = useState("");
 
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState("");
@@ -68,12 +71,32 @@ export default function MyTeams() {
     return () => { cancelled = true; };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    const loadCompetitions = async () => {
+      try {
+        const res = await api.get("/api/events?format=Competition&state=Open&page=1");
+        if (!cancelled) setCompetitions(res.data.events || []);
+      } catch (err) {
+        if (!cancelled) {
+          setCompetitionsError(
+            err.response?.data?.message || "Could not load open competitions. Please try again."
+          );
+        }
+      } finally {
+        if (!cancelled) setCompetitionsLoading(false);
+      }
+    };
+    loadCompetitions();
+    return () => { cancelled = true; };
+  }, []);
+
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
     setCreateError("");
     const formData = new FormData(e.target);
     const competitionId = formData.get("competitionId");
-    const name = formData.get("name");
+    const name = formData.get("name")?.trim();
     if (!competitionId || !name) {
       setCreateError("Competition ID and team name are required.");
       return;
@@ -168,15 +191,31 @@ export default function MyTeams() {
                   <ShieldAlert className="w-4 h-4" /> {createError}
                 </p>
               )}
+              {competitionsError && (
+                <p className="text-sm text-rose-600" role="alert">{competitionsError}</p>
+              )}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Competition Code / ID</label>
-                <input
-                  type="text"
+                <label htmlFor="competitionId" className="block text-sm font-medium text-gray-700 mb-1">Open Competition</label>
+                <select
+                  id="competitionId"
                   name="competitionId"
+                  required
                   defaultValue=""
-                  placeholder="e.g. CP001"
-                  className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
-                />
+                  disabled={competitionsLoading || competitions.length === 0}
+                  className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none disabled:bg-gray-100"
+                >
+                  <option value="" disabled>
+                    {competitionsLoading ? "Loading open competitions…" : "Select a competition"}
+                  </option>
+                  {competitions.map((competition) => (
+                    <option key={competition._id} value={competition.code}>
+                      {competition.code} — {competition.title}
+                    </option>
+                  ))}
+                </select>
+                {!competitionsLoading && !competitionsError && competitions.length === 0 && (
+                  <p className="mt-1 text-sm text-gray-500">There are no open competitions available for team creation right now.</p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Team Name</label>
@@ -190,7 +229,7 @@ export default function MyTeams() {
               </div>
               <button
                 type="submit"
-                disabled={createLoading}
+                disabled={createLoading || competitionsLoading || competitions.length === 0}
                 className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors disabled:opacity-60"
               >
                 {createLoading ? "Creating..." : "Create Team"}
@@ -230,7 +269,7 @@ export default function MyTeams() {
                           )}
                         </div>
                         <p className="text-sm text-gray-600 mt-1">
-                          {t.acceptedMembers.length} accepted member(s) · Captain: {t.captain?.name || "You"}
+                          {t.members.filter((member) => member.status === "accepted").length} accepted member(s) · Captain: {t.captain?.name || "You"}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
