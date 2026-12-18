@@ -1,16 +1,13 @@
 ﻿# University Tech Festival
 
-## Test accounts
+## Local test accounts
 
-The database stores passwords as bcrypt hashes. The password below was provided separately for these test accounts. Do not publish password hashes or personal/production passwords in this repository.
+These accounts are present in the configured local test database. The password was reset for all five accounts. The Vercel deployment may use a separate database, so these accounts are not guaranteed to work on the deployed site.
 
 | Username / email | Role | Password |
 | --- | --- | --- |
-| `ali@example.com` | Admin | `12345678` |
-| `shoaib204tahir@gmail.com` | Admin | `12345678` |
-| `admin@fest.edu` | Admin | `12345678` |
-| `org1@fest.edu` | Organizer | `12345678` |
-| `judge@fest.edu` | Judge | `12345678` |
-| `alice@uni.edu` | Participant | `12345678` |
-| `int.admin@edu` | Admin | `12345678` |
-
+| `a@fest.com` | Admin | `12345678` |
+| `o@fest.com` | Organizer | `12345678` |
+| `cap@fest.com` | Participant | `12345678` |
+| `m1@fest.com` | Participant | `12345678` |
+| `m2@fest.com` | Participant | `12345678` |
