@@ -10,6 +10,10 @@ import Register from "./pages/Register";
 import Events from "./pages/Events";
 import EventDetails from "./pages/EventDetails";
 import ParticipantDashboard from "./pages/ParticipantDashboard";
+import MyRegistrations from "./pages/MyRegistrations";
+import MyTeams from "./pages/MyTeams";
+import Invitations from "./pages/Invitations";
+import Notifications from "./pages/Notifications";
 import MyProfile from "./pages/MyProfile";
 import OrganizerDashboard from "./pages/OrganizerDashboard";
 import ManageEvents from "./pages/ManageEvents";
@@ -61,6 +65,38 @@ function App() {
           element={
             <ProtectedRoute roles={["Participant"]}>
               <MyProfile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/participant/registrations"
+          element={
+            <ProtectedRoute roles={["Participant"]}>
+              <MyRegistrations />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/participant/teams"
+          element={
+            <ProtectedRoute roles={["Participant"]}>
+              <MyTeams />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/participant/invitations"
+          element={
+            <ProtectedRoute roles={["Participant"]}>
+              <Invitations />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/participant/notifications"
+          element={
+            <ProtectedRoute roles={["Participant"]}>
+              <Notifications />
             </ProtectedRoute>
           }
         />

@@ -1,6 +1,7 @@
 
 const Event = require("../models/Event");
 const Festival = require("../models/Festival");
+const Entry = require("../models/Entry");
 const mongoose = require("mongoose");
 
 const getRegistrationState = (event, festivalClock) => {
@@ -17,6 +18,15 @@ const getRegistrationState = (event, festivalClock) => {
   }
 
   return "Closed";
+};
+
+const getEventRegistrationStats = async (eventId, session) => {
+  const opts = session ? { session } : {};
+  const [confirmed, waiting] = await Promise.all([
+    Entry.countDocuments({ event: eventId, status: "Confirmed" }).session(session ? session : null),
+    Entry.countDocuments({ event: eventId, status: "Waiting" }).session(session ? session : null)
+  ]);
+  return { confirmed, waiting };
 };
 
 const hasTooManyOverlappingCompetitions = async (event, session) => {
@@ -175,16 +185,31 @@ const getAllEvents = async (req, res) => {
     let events = await Event.find(filter)
       .populate("organizer", "name");
 
-    events = events.map((event) => {
-      const eventObject = event.toObject();
+    const eventObjects = await Promise.all(
+      events.map(async (event) => {
+        const eventObject = event.toObject();
 
-      eventObject.registrationState = getRegistrationState(
-        event,
-        festivalClock
-      );
+        eventObject.registrationState = getRegistrationState(
+          event,
+          festivalClock
+        );
 
-      return eventObject;
-    });
+        if (eventObject.status === "Published") {
+          const stats = await getEventRegistrationStats(event._id);
+          eventObject.occupancy = stats.confirmed;
+          eventObject.vacancies = Math.max(0, event.capacity - stats.confirmed);
+          eventObject.waitingListSize = stats.waiting;
+        } else {
+          eventObject.occupancy = 0;
+          eventObject.vacancies = event.capacity;
+          eventObject.waitingListSize = 0;
+        }
+
+        return eventObject;
+      })
+    );
+
+    events = eventObjects;
 
     if (
       state &&
@@ -292,6 +317,17 @@ const getEventById = async (req, res) => {
       event,
       festival.festivalClock
     );
+
+    if (eventObject.status === "Published") {
+      const stats = await getEventRegistrationStats(event._id);
+      eventObject.occupancy = stats.confirmed;
+      eventObject.vacancies = Math.max(0, event.capacity - stats.confirmed);
+      eventObject.waitingListSize = stats.waiting;
+    } else {
+      eventObject.occupancy = 0;
+      eventObject.vacancies = event.capacity;
+      eventObject.waitingListSize = 0;
+    }
 
     return res.status(200).json({
       event: eventObject
@@ -656,16 +692,29 @@ const getOrganizerEvents = async (req, res) => {
       organizer: req.user.userId
     }).sort({ createdAt: -1 });
 
-    const eventObjects = events.map((event) => {
-      const eventObject = event.toObject();
+    const eventObjects = await Promise.all(
+      events.map(async (event) => {
+        const eventObject = event.toObject();
 
-      eventObject.registrationState = getRegistrationState(
-        event,
-        festivalClock
-      );
+        eventObject.registrationState = getRegistrationState(
+          event,
+          festivalClock
+        );
 
-      return eventObject;
-    });
+        if (eventObject.status === "Published") {
+          const stats = await getEventRegistrationStats(event._id);
+          eventObject.occupancy = stats.confirmed;
+          eventObject.vacancies = Math.max(0, event.capacity - stats.confirmed);
+          eventObject.waitingListSize = stats.waiting;
+        } else {
+          eventObject.occupancy = 0;
+          eventObject.vacancies = event.capacity;
+          eventObject.waitingListSize = 0;
+        }
+
+        return eventObject;
+      })
+    );
 
     return res.status(200).json({
       events: eventObjects

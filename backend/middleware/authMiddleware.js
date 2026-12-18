@@ -20,7 +20,7 @@ const protect = async (req, res, next) => {
     );
 
     const user = await User.findById(decoded.userId)
-      .select("_id role");
+      .select("_id role division name email");
 
     if (!user) {
       return res.status(401).json({
@@ -30,7 +30,10 @@ const protect = async (req, res, next) => {
 
     req.user = {
       userId: user._id.toString(),
-      role: user.role
+      role: user.role,
+      division: user.division,
+      name: user.name,
+      email: user.email
     };
 
     next();
@@ -85,7 +88,10 @@ const optionalProtect = async (req, res, next) => {
 
     req.user = {
       userId: user._id.toString(),
-      role: user.role
+      role: user.role,
+      division: user.division,
+      name: user.name,
+      email: user.email
     };
 
     next();

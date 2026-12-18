@@ -14,7 +14,8 @@ import {
   X,
   Search,
   AlertCircle,
-  CheckCircle
+  CheckCircle,
+  Users
 } from "lucide-react";
 
 function formatDateTime(iso) {
@@ -91,6 +92,12 @@ export default function ManageEvents() {
   const [editError, setEditError] = useState("");
   const [editSuccess, setEditSuccess] = useState("");
 
+  // Registrations modal
+  const [regOpen, setRegOpen] = useState(false);
+  const [regEvent, setRegEvent] = useState(null);
+  const [regLoading, setRegLoading] = useState(false);
+  const [regData, setRegData] = useState(null);
+
   const fetchEvents = async () => {
     try {
       setLoading(true);
@@ -100,6 +107,19 @@ export default function ManageEvents() {
       setError("Failed to load your events.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchRegistrations = async (eventId) => {
+    setRegLoading(true);
+    try {
+      const res = await api.get(`/api/registrations/event/${eventId}`);
+      setRegData(res.data);
+      setRegOpen(true);
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to load registrations.");
+    } finally {
+      setRegLoading(false);
     }
   };
 
@@ -400,6 +420,12 @@ export default function ManageEvents() {
                           >
                             <Eye className="w-4 h-4" />
                           </Link>
+                          <button
+                            onClick={() => fetchRegistrations(e._id)}
+                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Registrations"
+                          >
+                            <Users className="w-4 h-4" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -659,7 +685,120 @@ export default function ManageEvents() {
           </form>
         </div>
       </div>
+    {/* Registrations modal */}
+    <div
+      className={`fixed inset-0 z-50 ${regOpen ? "flex" : "hidden"}`}
+      aria-hidden="true"
+    >
+      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setRegOpen(false)} />
+      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-white rounded-xl shadow-2xl border border-gray-200 p-6 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+            <Users className="w-5 h-5 text-indigo-600" /> Registrations
+          </h2>
+          <button onClick={() => setRegOpen(false)} className="p-2 text-gray-400 hover:text-gray-600 rounded-lg">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        {regLoading ? (
+          <div className="flex flex-col items-center justify-center h-64">
+            <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            <p className="mt-2 text-sm text-gray-500">Loading registrations...</p>
+          </div>
+        ) : regData ? (
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-sm font-semibold text-gray-900 mb-1">
+                {regData.event.code} – {regData.event.title}
+              </h3>
+              <p className="text-xs text-gray-500">
+                Capacity: {regData.event.capacity} &bull; Occupancy: {regData.event.occupancy} &bull;
+                Vacancies: {regData.event.vacancies} &bull; Waiting: {regData.event.waitingListSize}
+              </p>
+            </div>
+
+            <div className="border rounded-lg border-gray-200">
+              <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                <h4 className="text-xs font-semibold text-gray-700 uppercase">Confirmed Entries ({regData.confirmedEntries.length})</h4>
+              </div>
+              <div className="divide-y divide-gray-100">
+                {regData.confirmedEntries.length === 0 ? (
+                  <div className="px-4 py-4 text-center text-sm text-gray-500">No confirmed entries.</div>
+                ) : (
+                  regData.confirmedEntries.map((e) => (
+                    <div key={e.entryId} className="px-4 py-3">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">{e.team || "Individual"}</p>
+                          <p className="text-xs text-gray-500">
+                            Entry: {e.entryId} &bull; Captain: {e.captain}
+                          </p>
+                        </div>
+                        <span className="text-xs font-medium text-green-600 bg-green-50 px-2 py-0.5 rounded">Confirmed</span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                        {e.members.map((m) => (
+                          <span key={m.user} className="px-2 py-1 rounded bg-gray-50 border border-gray-100">
+                            {m.name} ({m.division})
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="border rounded-lg border-gray-200 mt-4">
+              <div className="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                <h4 className="text-xs font-semibold text-gray-700 uppercase">
+                  Waiting Claims ({regData.waitingClaims.length})
+                </h4>
+              </div>
+              <div className="divide-y divide-gray-100">
+                {regData.waitingClaims.length === 0 ? (
+                  <div className="px-4 py-4 text-center text-sm text-gray-500">No waiting claims.</div>
+                ) : (
+                  regData.waitingClaims.map((e) => (
+                    <div key={e.entryId} className="px-4 py-3">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">{e.team || "Individual"}</p>
+                          <p className="text-xs text-gray-500">
+                            Entry: {e.entryId} &bull; Division {e.division}
+                          </p>
+                        </div>
+                        <span className="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded">Waiting</span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                        {e.members.map((m) => (
+                          <span key={m.user} className="px-2 py-1 rounded bg-gray-50 border border-gray-100">
+                            {m.name} ({m.division})
+                          </span>
+                        ))}
+                      </div>
+                      {e.blockingMembers.length > 0 && (
+                        <div className="mt-2">
+                          <p className="text-xs font-semibold text-rose-600 mb-1">Blocked by:</p>
+                          <div className="flex gap-1 flex-wrap">
+                            {e.blockingMembers.map((b) => (
+                              <span key={b.user} className="text-xs bg-rose-50 text-rose-700 px-2 py-1 rounded border border-rose-100">
+                                {b.name || "Unknown"}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </div>
     </div>
+  </div>
   );
 }
 

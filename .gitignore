@@ -8,3 +8,5 @@ dist-ssr/
 .vercel/
 .DS_Store
 *.local
+
+.vercel

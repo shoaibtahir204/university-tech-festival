@@ -7,11 +7,14 @@ import {
   Home,
   LogIn,
   LogOut,
+  Mail,
   Menu,
   Shield,
   User,
+  UserCircle,
   UserPlus,
   Users,
+  Bell,
   X
 } from "lucide-react";
 
@@ -26,7 +29,11 @@ const roleRoutes = {
   ],
   Participant: [
     { label: "Participant Dashboard", to: "/participant", icon: User },
-    { label: "My Profile", to: "/profile", icon: User }
+    { label: "My Registrations", to: "/participant/registrations", icon: ClipboardList },
+    { label: "My Teams", to: "/participant/teams", icon: Users },
+    { label: "Invitations", to: "/participant/invitations", icon: Mail },
+    { label: "Notifications", to: "/participant/notifications", icon: Bell },
+    { label: "My Profile", to: "/profile", icon: UserCircle }
   ],
   Judge: [{ label: "Judge Identity", to: "/judge", icon: Shield }]
 };

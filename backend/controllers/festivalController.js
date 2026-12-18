@@ -1,5 +1,14 @@
 
 const Festival = require("../models/Festival");
+const Event = require("../models/Event");
+
+const Entry = require("../models/Entry");
+const Team = require("../models/Team");
+const TeamInvitation = require("../models/TeamInvitation");
+const User = require("../models/User");
+const {
+  notifyExpiration
+} = require("../services/notificationService");
 
 const isValidDateTime = (value) => {
   if (
@@ -138,18 +147,105 @@ const advanceFestivalClock = async (req, res) => {
       });
     }
 
-    festival.festivalClock = selectedClock;
+    const previousClock = new Date(festival.festivalClock);
 
+    // Process every event closing time crossed by the clock advance.
+    const closingEvents = await Event.find({
+      status: "Published",
+      closingAt: { $gt: previousClock, $lte: selectedClock }
+    }).sort({ closingAt: 1 });
+
+    for (const event of closingEvents) {
+      // Find teams that have waiting entries for this event.
+      const waitingEntries = await Entry.find({
+        event: event._id,
+        status: "Waiting"
+      }).populate("team");
+
+      const teamIds = new Set();
+      for (const entry of waitingEntries) {
+        // Expire the waiting-list entry.
+        entry.status = "Expired";
+        await entry.save();
+
+        if (entry.team) {
+          teamIds.add(entry.team._id.toString());
+          // Notify each member of expiration.
+          for (const m of entry.members) {
+            await notifyExpiration(
+              m.user,
+              event,
+              "Waiting-list entry",
+              "Registration has closed.",
+              entry._id,
+              entry.team ? entry.team._id : null
+            );
+          }
+        }
+      }
+
+      // Unlock teams that had waiting entries (waiting-list teams).
+      for (const teamId of teamIds) {
+        const team = await Team.findById(teamId);
+        if (team && team.status === "Locked") {
+          // A waiting registration stores its Entry ID on the team too. Unlock
+          // it once closing has expired every waiting entry and no active entry remains.
+          const hasActiveEntry = await Entry.exists({
+            team: teamId,
+            status: { $in: ["Confirmed", "Waiting"] }
+          });
+          if (!hasActiveEntry) {
+            team.status = "Unlocked";
+            team.entry = null;
+            await team.save();
+          }
+        }
+      }
+
+      // Expire outstanding invitations for teams in this competition.
+      const teamsOfEvent = await Team.find({ competition: event._id });
+      const teamIdList = teamsOfEvent.map((t) => t._id);
+      const expiredInvitations = await TeamInvitation.find({
+        team: { $in: teamIdList },
+        status: "Pending"
+      })
+        .populate("recipient", "name email")
+        .populate("team", "name");
+
+      await TeamInvitation.updateMany(
+        { team: { $in: teamIdList }, status: "Pending" },
+        { $set: { status: "Expired", expiredAt: event.closingAt, respondedAt: event.closingAt } }
+      );
+
+      // Notify recipients of invitations that expired at this event's close.
+      for (const inv of expiredInvitations) {
+        await notifyExpiration(
+          inv.recipient._id.toString(),
+          event,
+          "Invitation",
+          `The invitation to join "${inv.team.name}" has expired because registration closed.`,
+          null,
+          inv.team._id
+        );
+      }
+    }
+
+    festival.festivalClock = selectedClock;
     await festival.save();
 
     return res.status(200).json({
-      message: "Festival clock advanced successfully",
-      festival
+      message: "Festival clock advanced successfully.",
+      festival,
+      processedClosingEvents: closingEvents.map((e) => ({
+        code: e.code,
+        title: e.title,
+        closingAt: e.closingAt
+      }))
     });
 
   } catch (error) {
     return res.status(500).json({
-      message: "Failed to advance festival clock"
+      message: "Failed to advance festival clock: " + error.message
     });
   }
 };

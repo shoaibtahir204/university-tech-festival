@@ -9,7 +9,9 @@ import {
   ClipboardList,
   FileText,
   ChevronRight,
-  AlertCircle
+  AlertCircle,
+  Users,
+  Bell
 } from "lucide-react";
 
 function formatDateTime(iso) {
@@ -157,6 +159,11 @@ export default function OrganizerDashboard() {
                         }`}>{e.status}</span>
                         {stateBadge(e.registrationState)}
                       </div>
+                      <p className="text-sm text-gray-600 mt-1">
+                        {e.occupancy ?? 0}/{e.capacity} occupied &bull;
+                        {e.vacancies ?? 0} vacancies &bull;
+                        {e.waitingListSize ?? 0} waiting
+                      </p>
                     </div>
                     <Link
                       to="/organizer/manage"

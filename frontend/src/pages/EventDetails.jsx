@@ -11,7 +11,9 @@ import {
   Building,
   ShieldAlert,
   ArrowLeft,
-  ChevronRight
+  ChevronRight,
+  Plus,
+  Users
 } from "lucide-react";
 
 function formatDateTime(iso) {
@@ -49,17 +51,25 @@ export default function EventDetails() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [event, setEvent] = useState(null);
+  const [myTeams, setMyTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [accessDenied, setAccessDenied] = useState(false);
+  const [registerLoading, setRegisterLoading] = useState(false);
+  const [registerError, setRegisterError] = useState("");
+  const [registerSuccess, setRegisterSuccess] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    const load = async () => {
       try {
-        const res = await api.get(`/api/events/${id}`);
+        const [eRes, tRes] = await Promise.all([
+          api.get(`/api/events/${id}`),
+          api.get("/api/teams/my").catch(() => ({ data: { teams: [] } }))
+        ]);
         if (cancelled) return;
-        setEvent(res.data.event);
+        setEvent(eRes.data.event);
+        setMyTeams(tRes.data.teams || []);
         setAccessDenied(false);
       } catch (err) {
         if (cancelled) return;
@@ -73,7 +83,8 @@ export default function EventDetails() {
         if (cancelled) return;
         setLoading(false);
       }
-    })();
+    };
+    load();
     return () => { cancelled = true; };
   }, [id]);
 
@@ -136,6 +147,28 @@ export default function EventDetails() {
   const isOwner = user && event.organizer && event.organizer._id
     ? event.organizer._id.toString() === user._id
     : false;
+  const isParticipant = user && user.role === "Participant";
+  const registrationOpen = event.registrationState === "Open";
+
+  const handleRegister = async (teamId) => {
+    setRegisterError("");
+    setRegisterSuccess("");
+    setRegisterLoading(true);
+    try {
+      const body = teamId ? { eventId: event._id, teamId } : { eventId: event._id };
+      await api.post("/api/registrations/register", body);
+      setRegisterSuccess(
+        teamId ? "Team registration submitted." : "Registration submitted."
+      );
+      // Refresh event to show updated occupancy
+      const eRes = await api.get(`/api/events/${id}`);
+      setEvent(eRes.data.event);
+    } catch (err) {
+      setRegisterError(err.response?.data?.message || "Registration failed.");
+    } finally {
+      setRegisterLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -147,12 +180,25 @@ export default function EventDetails() {
             </Link>
           </div>
 
+          {registerError && (
+            <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 mb-6">
+              {registerError}
+            </div>
+          )}
+          {registerSuccess && (
+            <div role="status" className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700 mb-6">
+              {registerSuccess}
+            </div>
+          )}
+
           <div className="bg-white rounded-xl shadow border border-gray-200 overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-start">
               <div>
                 <h1 className="text-2xl font-bold text-gray-900">{event.title}</h1>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-sm font-medium text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded">{event.code}</span>
+                  <span className="text-sm font-medium text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded">
+                    {event.code}
+                  </span>
                   {event.status === "Draft" && (
                     <span className="text-xs font-medium text-yellow-700 bg-yellow-100 px-2 py-0.5 rounded">Draft</span>
                   )}
@@ -233,13 +279,141 @@ export default function EventDetails() {
                       <p className="text-sm text-gray-500">{event.registrationState}</p>
                     </div>
                   </div>
+                  <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                    <div className="w-8 h-8 rounded bg-indigo-100 flex items-center justify-center text-indigo-600">
+                      <Users className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">Occupancy / Vacancies</p>
+                      <p className="text-sm text-gray-500">
+                        {event.occupancy ?? 0} / {event.capacity} &nbsp;({event.vacancies ?? 0} left)
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                    <div className="w-8 h-8 rounded bg-indigo-100 flex items-center justify-center text-indigo-600">
+                      <Clock className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">Waiting List</p>
+                      <p className="text-sm text-gray-500">{event.waitingListSize ?? 0} entry(ies)</p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
+
+            {/* Registration section */}
+            {isParticipant && registrationOpen && event.status === "Published" && (
+              <div className="px-6 py-6 border-t border-gray-200 bg-gray-50">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Register for this event</h3>
+                {event.format === "Workshop" ? (
+                  <>
+                    <button
+                      onClick={() => handleRegister()}
+                      disabled={registerLoading}
+                      className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
+                    >
+                      {registerLoading ? (
+                        <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                      ) : null}
+                      Register for Workshop
+                    </button>
+                    <p className="mt-2 text-xs text-gray-500">
+                      Individual registration. Consumes 1 allowance if confirmed.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-gray-600 mb-3">
+                      Team-based registration. Select one of your teams for this competition:
+                    </p>
+                    {myTeams.length === 0 ? (
+                      <div className="bg-white p-4 rounded-lg border border-gray-200 mb-3">
+                        <p className="text-sm text-gray-600">
+                          You have no teams for this competition.{" "}
+                          <Link
+                            to="/participant/teams"
+                            className="text-indigo-600 hover:underline font-medium"
+                          >
+                            Create a team
+                          </Link>
+                          .
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        {myTeams
+                          .filter((t) => {
+                            const comp = t.competition;
+                            return (
+                              comp &&
+                              (comp._id || comp) &&
+                              String(comp._id || comp) === String(event._id)
+                            );
+                          })
+                          .map((t) => (
+                            <div key={t.id} className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200 mb-2">
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">{t.name}</p>
+                                <p className="text-xs text-gray-500">
+                                  {t.acceptedMembers.length} accepted member(s) &bull;
+                                  {t.status}
+                                </p>
+                              </div>
+                              <button
+                                onClick={() => handleRegister(t.id)}
+                                disabled={registerLoading || t.status !== "Unlocked"}
+                                className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                                  t.status !== "Unlocked"
+                                    ? "bg-gray-200 text-gray-400"
+                                    : "bg-indigo-600 text-white hover:bg-indigo-700"
+                                }`}
+                              >
+                                {t.status !== "Unlocked" ? "Locked" : "Register Team"}
+                              </button>
+                            </div>
+                          ))}
+                        {myTeams.filter((t) => {
+                          const comp = t.competition;
+                          return (
+                            comp &&
+                            (comp._id || comp) &&
+                            String(comp._id || comp) === String(event._id)
+                          );
+                        }).length === 0 && (
+                          <p className="text-xs text-gray-500 mt-2">
+                            No teams for this competition.{" "}
+                            <Link
+                              to="/participant/teams"
+                              className="text-indigo-600 hover:underline font-medium"
+                            >
+                              Create one
+                            </Link>
+                            .
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {!isParticipant && (
+              <p className="px-6 py-4 text-sm text-gray-500">
+                Sign in as a participant to register for this event.
+              </p>
+            )}
+
+            {!registrationOpen && event.status === "Published" && (
+              <p className="px-6 py-4 text-sm text-gray-500">
+                Registration is currently {event.registrationState.toLowerCase()}.
+              </p>
+            )}
           </div>
         </div>
       </div>
     </div>
   );
 }
-
