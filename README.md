@@ -1,13 +1,12 @@
 ﻿# University Tech Festival
 
-## Local test accounts
+## Dummy testing accounts
 
-These accounts are present in the configured local test database. The password was reset for all five accounts. The Vercel deployment may use a separate database, so these accounts are not guaranteed to work on the deployed site.
+These accounts are in the Atlas database configured by `backend/.env`. All four use the same test password shown below. Vercel sign-in uses the database configured in Vercel; these accounts will work there only if it points to this same Atlas database.
 
 | Username / email | Role | Password |
 | --- | --- | --- |
-| `a@fest.com` | Admin | `12345678` |
-| `o@fest.com` | Organizer | `12345678` |
-| `cap@fest.com` | Participant | `12345678` |
-| `m1@fest.com` | Participant | `12345678` |
-| `m2@fest.com` | Participant | `12345678` |
+| `admin@fest.edu` | Admin | `12345678` |
+| `organizer@fest.edu` | Organizer | `12345678` |
+| `participant@fest.edu` | Participant | `12345678` |
+| `judge@fest.edu` | Judge | `12345678` |
