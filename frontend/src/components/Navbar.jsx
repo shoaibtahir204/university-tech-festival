@@ -98,7 +98,7 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <div className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 md:flex">
+          <div className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 md:flex md:flex-wrap md:justify-center">
             {renderLinks()}
           </div>
 

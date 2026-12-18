@@ -42,7 +42,18 @@ const createTeam = async (req, res) => {
       return res.status(400).json({ message: "Competition ID and team name are required." });
     }
 
+    let resolvedCompetitionId = competitionId;
+
+    // Accept either a MongoDB ObjectId or an event code.
     if (!mongoose.Types.ObjectId.isValid(competitionId)) {
+      const competitionByCode = await Event.findOne({ code: competitionId.toUpperCase() });
+      if (!competitionByCode) {
+        return res.status(404).json({ message: "Competition not found." });
+      }
+      resolvedCompetitionId = competitionByCode._id;
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(resolvedCompetitionId)) {
       return res.status(400).json({ message: "Invalid competition ID." });
     }
 
@@ -51,7 +62,7 @@ const createTeam = async (req, res) => {
       return res.status(404).json({ message: "Festival not configured." });
     }
 
-    const competition = await Event.findById(competitionId);
+    const competition = await Event.findById(resolvedCompetitionId);
     if (!competition) {
       return res.status(404).json({ message: "Competition not found." });
     }
@@ -67,7 +78,7 @@ const createTeam = async (req, res) => {
 
     // Participant may belong to only one team in the same competition.
     const existingTeam = await Team.findOne({
-      competition: competitionId,
+      competition: resolvedCompetitionId,
       "members.user": req.user.userId,
       "members.status": { $in: ["accepted", "invited"] }
     });
@@ -84,7 +95,7 @@ const createTeam = async (req, res) => {
       [
         {
           name: name.trim(),
-          competition: competitionId,
+          competition: resolvedCompetitionId,
           captain: req.user.userId,
           members: [
             {
