@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import { AuthProvider } from "./context/AuthContext";
 import Navbar from "./components/Navbar";
+import ParticipantLayout from "./components/ParticipantLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -41,10 +42,18 @@ function RoleRedirect() {
   return <Navigate to={rolePath[user.role] || "/"} replace />;
 }
 
-function App() {
+function AppRoutes() {
+  const { user } = useAuth();
+  const location = useLocation();
+  const participantArea = user?.role === "Participant" && (
+    location.pathname === "/profile" ||
+    location.pathname === "/participant" ||
+    location.pathname.startsWith("/participant/")
+  );
+
   return (
-    <AuthProvider>
-      <Navbar />
+    <>
+      {!participantArea && <Navbar />}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
@@ -52,54 +61,14 @@ function App() {
         <Route path="/events" element={<Events />} />
         <Route path="/events/:id" element={<EventDetails />} />
         <Route path="/redirect" element={<RoleRedirect />} />
-        <Route
-          path="/participant"
-          element={
-            <ProtectedRoute roles={["Participant"]}>
-              <ParticipantDashboard />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute roles={["Participant"]}>
-              <MyProfile />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/participant/registrations"
-          element={
-            <ProtectedRoute roles={["Participant"]}>
-              <MyRegistrations />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/participant/teams"
-          element={
-            <ProtectedRoute roles={["Participant"]}>
-              <MyTeams />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/participant/invitations"
-          element={
-            <ProtectedRoute roles={["Participant"]}>
-              <Invitations />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/participant/notifications"
-          element={
-            <ProtectedRoute roles={["Participant"]}>
-              <Notifications />
-            </ProtectedRoute>
-          }
-        />
+        <Route element={<ProtectedRoute roles={["Participant"]}><ParticipantLayout /></ProtectedRoute>}>
+          <Route path="/participant" element={<ParticipantDashboard />} />
+          <Route path="/profile" element={<MyProfile />} />
+          <Route path="/participant/registrations" element={<MyRegistrations />} />
+          <Route path="/participant/teams" element={<MyTeams />} />
+          <Route path="/participant/invitations" element={<Invitations />} />
+          <Route path="/participant/notifications" element={<Notifications />} />
+        </Route>
         <Route
           path="/organizer"
           element={
@@ -142,6 +111,14 @@ function App() {
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
     </AuthProvider>
   );
 }

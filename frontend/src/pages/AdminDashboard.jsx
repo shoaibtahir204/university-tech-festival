@@ -269,7 +269,13 @@ export default function AdminDashboard() {
 
               <div className="flex gap-4 mb-8">
                 <button
-                  onClick={() => { setAdvanceOpen(true); setNewClock(toDateTimeLocal(festival.festivalClock)); }}
+                  type="button"
+                  onClick={() => {
+                    setAdvanceError("");
+                    setAdvanceSuccess("");
+                    setNewClock(toDateTimeLocal(festival.festivalClock));
+                    setAdvanceOpen(true);
+                  }}
                   className="bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition-colors shadow-md hover:shadow-lg flex items-center gap-2"
                 >
                   <Play className="w-4 h-4" /> Advance Clock
@@ -295,14 +301,15 @@ export default function AdminDashboard() {
               </div>
 
               {/* Advance clock modal */}
-              <div className={`fixed inset-0 z-50 ${advanceOpen ? "flex" : "hidden"}`} aria-hidden="true">
-                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setAdvanceOpen(false)} />
-                <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-xl shadow-2xl border border-gray-200 p-6">
+              {advanceOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                  <button type="button" aria-label="Close advance clock dialog" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setAdvanceOpen(false)} />
+                  <div role="dialog" aria-modal="true" aria-labelledby="advance-clock-title" className="relative z-10 w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-2xl">
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                    <h2 id="advance-clock-title" className="text-lg font-bold text-gray-900 flex items-center gap-2">
                       <Clock className="w-5 h-5 text-indigo-600" /> Advance Festival Clock
                     </h2>
-                    <button onClick={() => setAdvanceOpen(false)} className="p-2 text-gray-400 hover:text-gray-600 rounded-lg">
+                    <button type="button" onClick={() => setAdvanceOpen(false)} aria-label="Close" className="p-2 text-gray-400 hover:text-gray-600 rounded-lg">
                       <XIcon />
                     </button>
                   </div>
@@ -341,7 +348,8 @@ export default function AdminDashboard() {
                     </div>
                   </form>
                 </div>
-              </div>
+                </div>
+              )}
             </>
           )}
         </div>

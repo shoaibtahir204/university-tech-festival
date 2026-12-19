@@ -177,13 +177,15 @@ export default function Users() {
             </div>
             <div className="flex gap-2">
               <button
-                onClick={() => setOrgOpen(true)}
+                type="button"
+                onClick={() => { setOrgError(""); setOrgSuccess(""); setOrgOpen(true); }}
                 className="bg-indigo-600 text-white px-5 py-2.5 rounded-lg font-medium flex items-center gap-2 hover:bg-indigo-700 transition-colors"
               >
                 <Plus className="w-4 h-4" /> Create Organizer
               </button>
               <button
-                onClick={() => setJudgeOpen(true)}
+                type="button"
+                onClick={() => { setJudgeError(""); setJudgeSuccess(""); setJudgeOpen(true); }}
                 className="bg-indigo-600 text-white px-5 py-2.5 rounded-lg font-medium flex items-center gap-2 hover:bg-indigo-700 transition-colors"
               >
                 <Plus className="w-4 h-4" /> Create Judge
@@ -282,14 +284,15 @@ export default function Users() {
       </div>
 
       {/* Create Organizer Modal */}
-      <div className={`fixed inset-0 z-50 ${orgOpen ? "flex" : "hidden"}`} aria-hidden="true">
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setOrgOpen(false)} />
-        <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-xl shadow-2xl border border-gray-200 p-6 max-h-[90vh] overflow-y-auto">
+      {orgOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <button type="button" aria-label="Close create organizer dialog" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setOrgOpen(false)} />
+        <div role="dialog" aria-modal="true" aria-labelledby="create-organizer-title" className="relative z-10 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl border border-gray-200 bg-white p-6 shadow-2xl">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+            <h2 id="create-organizer-title" className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <Plus className="w-5 h-5 text-indigo-600" /> Create Organizer
             </h2>
-            <button onClick={() => setOrgOpen(false)} className="p-2 text-gray-400 hover:text-gray-600 rounded-lg">
+            <button type="button" onClick={() => setOrgOpen(false)} aria-label="Close" className="p-2 text-gray-400 hover:text-gray-600 rounded-lg">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -322,16 +325,18 @@ export default function Users() {
           </form>
         </div>
       </div>
+      )}
 
       {/* Create Judge Modal */}
-      <div className={`fixed inset-0 z-50 ${judgeOpen ? "flex" : "hidden"}`} aria-hidden="true">
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setJudgeOpen(false)} />
-        <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white rounded-xl shadow-2xl border border-gray-200 p-6 max-h-[90vh] overflow-y-auto">
+      {judgeOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <button type="button" aria-label="Close create judge dialog" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setJudgeOpen(false)} />
+        <div role="dialog" aria-modal="true" aria-labelledby="create-judge-title" className="relative z-10 w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl border border-gray-200 bg-white p-6 shadow-2xl">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+            <h2 id="create-judge-title" className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <Plus className="w-5 h-5 text-indigo-600" /> Create Judge
             </h2>
-            <button onClick={() => setJudgeOpen(false)} className="p-2 text-gray-400 hover:text-gray-600 rounded-lg">
+            <button type="button" onClick={() => setJudgeOpen(false)} aria-label="Close" className="p-2 text-gray-400 hover:text-gray-600 rounded-lg">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -360,6 +365,7 @@ export default function Users() {
           </form>
         </div>
       </div>
+      )}
     </div>
   );
 }

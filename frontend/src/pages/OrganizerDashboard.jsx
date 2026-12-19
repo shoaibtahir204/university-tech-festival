@@ -1,17 +1,14 @@
 
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import {
   Clock,
-  User,
   ClipboardList,
   FileText,
   ChevronRight,
-  AlertCircle,
-  Users,
-  Bell
+  Users
 } from "lucide-react";
 
 function formatDateTime(iso) {
@@ -42,9 +39,22 @@ function statCard(label, value, icon, color) {
   );
 }
 
+function stateBadge(state) {
+  const styles = {
+    Open: "bg-green-100 text-green-700",
+    Upcoming: "bg-blue-100 text-blue-700",
+    Closed: "bg-gray-100 text-gray-700",
+    Draft: "bg-yellow-100 text-yellow-700"
+  };
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${styles[state] || styles.Closed}`}>
+      {state || "Unknown"}
+    </span>
+  );
+}
+
 export default function OrganizerDashboard() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [festival, setFestival] = useState(null);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -59,14 +69,13 @@ export default function OrganizerDashboard() {
           api.get("/api/events/organizer")
         ]);
         if (cancelled) return;
-        setFestival(fRes.data);
-        setEvents(eRes.data.events || []);
+        setFestival(fRes.data?.festival || fRes.data || null);
+        setEvents(Array.isArray(eRes.data?.events) ? eRes.data.events : []);
       } catch (err) {
         if (cancelled) return;
         setError("Unable to load dashboard.");
       } finally {
-        if (cancelled) return;
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
