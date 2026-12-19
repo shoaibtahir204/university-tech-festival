@@ -330,18 +330,18 @@ export default function AdminDashboard() {
                     {advanceSuccess && (
                       <p className="text-sm text-green-600">{advanceSuccess}</p>
                     )}
-                    <div className="flex gap-3 pt-4">
+                    <div className="modal-action-row">
                       <button
                         type="submit"
                         disabled={advanceLoading}
-                        className="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 disabled:opacity-60 transition-colors"
+                        className="modal-primary-action"
                       >
                         <Play className="w-4 h-4 mr-2" /> {advanceLoading ? "Advancing..." : "Advance Clock"}
                       </button>
                       <button
                         type="button"
                         onClick={() => setAdvanceOpen(false)}
-                        className="flex-1 bg-white text-gray-700 border border-gray-300 py-3 rounded-xl font-semibold hover:bg-gray-50 transition-colors"
+                        className="modal-secondary-action"
                       >
                         Cancel
                       </button>

@@ -223,6 +223,7 @@ export default function ManageEvents() {
         code: "", title: "", description: "", format: "Workshop",
         capacity: "", fee: "", openingAt: "", closingAt: ""
       });
+      setCreateOpen(false);
       fetchEvents();
     } catch (err) {
       setCreateError(err.response?.data?.message || "Failed to create event.");
@@ -539,18 +540,18 @@ export default function ManageEvents() {
             <p className="text-xs text-gray-500 mt-2">
               New events are created as Drafts. Times are treated as Asia/Karachi.
             </p>
-            <div className="flex gap-3 pt-4">
+            <div className="modal-action-row">
               <button
                 type="submit"
                 disabled={createLoading}
-                className="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 disabled:opacity-60 transition-colors"
+                className="modal-primary-action"
               >
                 <Save className="w-4 h-4 mr-2" /> {createLoading ? "Creating..." : "Create Draft"}
               </button>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="flex-1 bg-white text-gray-700 border border-gray-300 py-3 rounded-xl font-semibold hover:bg-gray-50 transition-colors"
+                className="modal-secondary-action"
               >
                 Cancel
               </button>
@@ -666,18 +667,18 @@ export default function ManageEvents() {
             <p className="text-xs text-gray-500 mt-2">
               Event code cannot be changed. Times are treated as Asia/Karachi.
             </p>
-            <div className="flex gap-3 pt-4">
+            <div className="modal-action-row">
               <button
                 type="submit"
                 disabled={editLoading}
-                className="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 disabled:opacity-60 transition-colors"
+                className="modal-primary-action"
               >
                 <Save className="w-4 h-4 mr-2" /> {editLoading ? "Saving..." : "Save Changes"}
               </button>
               <button
                 type="button"
                 onClick={() => setEditOpen(false)}
-                className="flex-1 bg-white text-gray-700 border border-gray-300 py-3 rounded-xl font-semibold hover:bg-gray-50 transition-colors"
+                className="modal-secondary-action"
               >
                 Cancel
               </button>

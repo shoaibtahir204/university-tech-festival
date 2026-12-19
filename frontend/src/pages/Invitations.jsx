@@ -344,18 +344,18 @@ export default function Invitations() {
               <p className="text-xs text-gray-500 mt-2">
                 Only captains can send invitations. The recipient must not already belong to a team in the same competition.
               </p>
-              <div className="flex gap-3 pt-4">
+              <div className="modal-action-row">
                 <button
                   type="submit"
                   disabled={sendLoading}
-                  className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-60 transition-colors"
+                  className="modal-primary-action"
                 >
                   {sendLoading ? "Sending..." : "Send Invitation"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setSendOpen(false)}
-                  className="flex-1 bg-white text-gray-700 border border-gray-300 py-3 rounded-lg font-semibold hover:bg-gray-50 transition-colors"
+                  className="modal-secondary-action"
                 >
                   Cancel
                 </button>

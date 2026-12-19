@@ -316,11 +316,11 @@ export default function Users() {
               <input type="text" name="university" value={orgForm.university} onChange={(e) => setOrgForm({ ...orgForm, university: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
             </div>
             <p className="text-xs text-gray-500 mt-2">Organizers manage their own events.</p>
-            <div className="flex gap-3 pt-4">
-              <button type="submit" disabled={orgLoading} className="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 disabled:opacity-60 transition-colors">
+            <div className="modal-action-row">
+              <button type="submit" disabled={orgLoading} className="modal-primary-action">
                 <Save className="w-4 h-4 mr-2" /> {orgLoading ? "Creating..." : "Create Organizer"}
               </button>
-              <button type="button" onClick={() => setOrgOpen(false)} className="flex-1 bg-white text-gray-700 border border-gray-300 py-3 rounded-lg font-semibold hover:bg-gray-50 transition-colors">Cancel</button>
+              <button type="button" onClick={() => setOrgOpen(false)} className="modal-secondary-action">Cancel</button>
             </div>
           </form>
         </div>
@@ -356,11 +356,11 @@ export default function Users() {
               <input type="password" name="password" value={judgeForm.password} onChange={(e) => setJudgeForm({ ...judgeForm, password: e.target.value })} required className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
             </div>
             <p className="text-xs text-gray-500 mt-2">Judges can sign in and view their own identity only.</p>
-            <div className="flex gap-3 pt-4">
-              <button type="submit" disabled={judgeLoading} className="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 disabled:opacity-60 transition-colors">
+            <div className="modal-action-row">
+              <button type="submit" disabled={judgeLoading} className="modal-primary-action">
                 <Save className="w-4 h-4 mr-2" /> {judgeLoading ? "Creating..." : "Create Judge"}
               </button>
-              <button type="button" onClick={() => setJudgeOpen(false)} className="flex-1 bg-white text-gray-700 border border-gray-300 py-3 rounded-lg font-semibold hover:bg-gray-50 transition-colors">Cancel</button>
+              <button type="button" onClick={() => setJudgeOpen(false)} className="modal-secondary-action">Cancel</button>
             </div>
           </form>
         </div>

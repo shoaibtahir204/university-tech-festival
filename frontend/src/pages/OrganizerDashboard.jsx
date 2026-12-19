@@ -8,7 +8,10 @@ import {
   ClipboardList,
   FileText,
   ChevronRight,
-  Users
+  Users,
+  Calendar,
+  Maximize2,
+  Lock
 } from "lucide-react";
 
 function formatDateTime(iso) {
@@ -128,9 +131,9 @@ export default function OrganizerDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-8">
             {statCard("Total Owned Events", total, <ClipboardList className="w-5 h-5" />, "indigo")}
             {statCard("Drafts", drafts, <FileText className="w-5 h-5" />, "yellow")}
-            {statCard("Upcoming", upcoming, <CalendarIcon />, "blue")}
-            {statCard("Open", open, <OpenIcon />, "green")}
-            {statCard("Closed", closed, <LockIcon />, "gray")}
+            {statCard("Upcoming", upcoming, <Calendar className="w-5 h-5" />, "blue")}
+            {statCard("Open", open, <Maximize2 className="w-5 h-5" />, "green")}
+            {statCard("Closed", closed, <Lock className="w-5 h-5" />, "gray")}
           </div>
 
           {/* Recent events */}
@@ -198,25 +201,5 @@ export default function OrganizerDashboard() {
   );
 }
 
-function CalendarIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-    </svg>
-  );
-}
-function OpenIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 12h14" />
-    </svg>
-  );
-}
-function LockIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17v-2a3 3 0 00-5.317-1.584A4 4 0 009 16h1a2 2 0 012 2 2 2 0 01-2 2zM9 17V9a3 3 0 015.833-2.076A4 4 0 0022 16v3a2 2 0 01-2.18 2H11.18a2 2 0 01-2.18-2z" />
-    </svg>
-  );
-}
+
 
