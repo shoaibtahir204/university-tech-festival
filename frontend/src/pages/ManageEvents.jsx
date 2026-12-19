@@ -144,7 +144,7 @@ export default function ManageEvents() {
   };
 
   const canPublish = (e) =>
-    e.status === "Draft" && e.registrationState === "Upcoming";
+    e.status === "Draft";
 
   const canUnpublish = (e) =>
     e.status === "Published" && e.registrationState === "Upcoming";
