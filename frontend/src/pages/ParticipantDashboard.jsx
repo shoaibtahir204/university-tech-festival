@@ -45,6 +45,13 @@ function stateBadge(state) {
   );
 }
 
+function acceptedMemberCount(team) {
+  if (Array.isArray(team.members)) {
+    return team.members.filter((member) => member.status === "accepted").length;
+  }
+  return Array.isArray(team.acceptedMembers) ? team.acceptedMembers.length : 0;
+}
+
 export default function ParticipantDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -195,7 +202,7 @@ export default function ParticipantDashboard() {
                     <div>
                       <p className="text-sm font-medium text-gray-900">{t.name}</p>
                       <p className="text-xs text-gray-500">
-                        {t.acceptedMembers.length} members &bull; {t.status}
+                        {acceptedMemberCount(t)} members &bull; {t.status}
                       </p>
                     </div>
                     <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
