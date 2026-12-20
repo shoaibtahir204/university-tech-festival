@@ -83,6 +83,7 @@ test("API scheduling checks conflicts, stale versions and concurrent venue booki
     const token = jwt.sign({ userId: organizer._id.toString() }, process.env.JWT_SECRET, { expiresIn: "10m" });
     const participantToken = jwt.sign({ userId: participant._id.toString() }, process.env.JWT_SECRET, { expiresIn: "10m" });
     const secondParticipantToken = jwt.sign({ userId: secondParticipant._id.toString() }, process.env.JWT_SECRET, { expiresIn: "10m" });
+    const thirdParticipantToken = jwt.sign({ userId: thirdParticipant._id.toString() }, process.env.JWT_SECRET, { expiresIn: "10m" });
     const adminToken = jwt.sign({ userId: admin._id.toString() }, process.env.JWT_SECRET, { expiresIn: "10m" });
     const app = require("../api/index");
     server = app.listen(0);
@@ -335,6 +336,106 @@ test("API scheduling checks conflicts, stale versions and concurrent venue booki
     assert.equal(judgeConflict.status, 409);
     allocation = await SessionAllocation.findOne({ event: eventByCode.EVTE._id });
     assert.equal(allocation.startTime, "12:00");
+
+    const teamResponse = await fetch(`${base}/api/teams`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${thirdParticipantToken}` },
+      body: JSON.stringify({ competitionId: eventByCode.EVTE._id, name: "Integration Team" })
+    });
+    assert.equal(teamResponse.status, 201);
+    const teamBody = await teamResponse.json();
+    const teamId = teamBody.team.id;
+    assert.equal(teamBody.team.captain, thirdParticipant._id.toString());
+    assert.equal(teamBody.team.members.length, 1);
+
+    const invitationResponse = await fetch(`${base}/api/invitations/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${thirdParticipantToken}` },
+      body: JSON.stringify({ teamId, recipientEmail: secondParticipant.email })
+    });
+    assert.equal(invitationResponse.status, 201);
+    assert.equal(await Notification.countDocuments({ event: eventByCode.EVTE._id, action: "InvitationReceived" }), 1);
+    const invitationBody = await invitationResponse.json();
+    const duplicateInvitation = await fetch(`${base}/api/invitations/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${thirdParticipantToken}` },
+      body: JSON.stringify({ teamId, recipientEmail: secondParticipant.email })
+    });
+    assert.equal(duplicateInvitation.status, 409);
+
+    const acceptInvitation = await fetch(`${base}/api/invitations/${invitationBody.invitation.id}/accept`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secondParticipantToken}` }
+    });
+    assert.equal(acceptInvitation.status, 200);
+    const acceptedTeam = await Team.findById(teamId);
+    assert.equal(acceptedTeam.members.filter((member) => member.status === "accepted").length, 2);
+    assert.equal(await Notification.countDocuments({ event: eventByCode.EVTE._id, action: "InvitationAccepted" }), 1);
+    const teamRegistrationBody = { eventId: eventByCode.EVTE._id, teamId };
+    const teamRegistration = await fetch(`${base}/api/registrations/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${thirdParticipantToken}` },
+      body: JSON.stringify(teamRegistrationBody)
+    });
+    assert.equal(teamRegistration.status, 201);
+    const teamRegistrationResult = await teamRegistration.json();
+    const duplicateRegistration = await fetch(`${base}/api/registrations/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${thirdParticipantToken}` },
+      body: JSON.stringify(teamRegistrationBody)
+    });
+    assert.equal(duplicateRegistration.status, 409);
+    assert.equal(
+      await Entry.countDocuments({ event: eventByCode.EVTE._id, status: { $in: ["Confirmed", "Waiting"] } }),
+      1
+    );
+
+    const teamMemberInvoice = await fetch(`${base}/api/invoices/entry/${teamRegistrationResult.entry.entryId}`, {
+      headers: { Authorization: `Bearer ${secondParticipantToken}` }
+    });
+    assert.equal(teamMemberInvoice.status, 200);
+
+    const sentHistory = await fetch(`${base}/api/invitations/history`, {
+      headers: { Authorization: `Bearer ${thirdParticipantToken}` }
+    });
+    assert.equal(sentHistory.status, 200);
+    assert.ok((await sentHistory.json()).invitations.some((item) => item.id === invitationBody.invitation.id));
+
+    const queueEvent = await Event.create({
+      code: "EVTQUEUE",
+      title: "Queue Promotion Workshop",
+      description: "Capacity one waiting-list integration test",
+      format: "Workshop",
+      capacity: 1,
+      fee: 0,
+      openingAt: new Date("2026-12-20T09:00:00.000Z"),
+      closingAt: new Date("2026-12-21T09:00:00.000Z"),
+      organizer: organizer._id,
+      status: "Published"
+    });
+    const registerQueueEntry = (token) => fetch(`${base}/api/registrations/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ eventId: queueEvent._id })
+    });
+    const firstQueueRegistration = await registerQueueEntry(thirdParticipantToken);
+    assert.equal(firstQueueRegistration.status, 201);
+    const firstQueueBody = await firstQueueRegistration.json();
+    const secondQueueRegistration = await registerQueueEntry(secondParticipantToken);
+    assert.equal(secondQueueRegistration.status, 201);
+    const secondQueueBody = await secondQueueRegistration.json();
+    assert.equal(secondQueueBody.entry.status, "Waiting");
+
+    const firstWithdrawal = await fetch(`${base}/api/registrations/${firstQueueBody.entry.entryId}/withdraw`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${thirdParticipantToken}` },
+      body: JSON.stringify({ reason: "test vacancy promotion" })
+    });
+    const firstWithdrawalBody = await firstWithdrawal.json();
+    assert.equal(firstWithdrawal.status, 200, JSON.stringify(firstWithdrawalBody));
+    const promotedEntry = await Entry.findOne({ entryId: secondQueueBody.entry.entryId });
+    assert.equal(promotedEntry.status, "Confirmed");
+    assert.equal(await Notification.countDocuments({ event: queueEvent._id, action: "Promotion" }), 1);
   } finally {
     if (server) {
       server.closeAllConnections();
@@ -347,6 +448,12 @@ test("API scheduling checks conflicts, stale versions and concurrent venue booki
         "judgeassignments",
         "sessionallocations",
         "entries",
+        "teaminvitations",
+        "teams",
+        "invoices",
+        "payments",
+        "refundinstallments",
+        "attendances",
         "events",
         "venues",
         "festivals",

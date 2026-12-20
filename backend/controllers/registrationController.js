@@ -16,6 +16,7 @@ const { generateInvoice } = require("../controllers/invoiceController");
 const SessionAllocation = require("../models/SessionAllocation");
 const Invoice = require("../models/Invoice");
 const Payment = require("../models/Payment");
+const AuditTrail = require("../models/AuditTrail");
 const { findParticipantConflict } = require("../services/schedulingService");
 
 const MAX_ALLOWANCE = 4;
