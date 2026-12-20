@@ -13,7 +13,7 @@ Audit date: 2026-12-20. The source tree was inspected, a complete 294-case check
 | BLOCKED | 0 numbered cases |
 | Total | 294 |
 
-Supplemental deployment checks are BLOCKED because no production HTTPS URL is configured; they are outside the numbered TC-001–TC-294 set.
+Supplemental deployment checks are BLOCKED because no production HTTPS URL is configured; they are outside the numbered TC-001â€“TC-294 set.
 
 ## B. Test results
 
@@ -342,7 +342,7 @@ Executed direct API checks confirmed login for the four documented roles, invali
 
 ## G. Deployment verification
 
-BLOCKED. The frontend environment points to localhost rather than an HTTPS deployment URL. No production URL was supplied or discovered in deployment configuration. The local API at configured port 5000 returned 404 for feature routes; the current source server at port 5001 returned the expected auth behavior. No production claims are made.
+The production deployment completed after the initial audit. Vercel reported deployment `READY` and aliased it to `https://university-tech-festival-ten.vercel.app`. Live read-only HTTPS checks returned 200 for the frontend, `/api/events`, and `/api/festival`; unauthenticated `/api/venues` returned 401. This confirms the deployed frontend and selected API routes respond. Production login, all role workflows, database mutation behavior, CORS/environment configuration, and full feature coverage remain untested. The initial local endpoint discrepancy (configured port 5000 vs source server on 5001) remains documented under missing requirements.
 
 ## H. Final assignment readiness
 
@@ -350,10 +350,10 @@ BLOCKED. The frontend environment points to localhost rather than an HTTPS deplo
 
 ## Verification commands and results
 
-- `frontend: npm run build` — passed; Vite emitted a chunk-size warning for the 569.87 kB JS bundle.
-- `frontend: npm run lint` — exit 0, 229 warnings, 0 errors. Warnings include many unused symbols and React hook initialization/unsafe-finally concerns.
-- Backend JavaScript `node --check` across files — passed.
-- `backend: npm test` — unavailable; script exits 1 with `Error: no test specified`.
-- Current-source API instance on port 5001 — login and role checks described above passed. Server stopped after the checks.
-- Mongoose schema validation — a venue-style audit record with `event: null` passed.
-- Existing configured API port 5000 — feature routes returned 404 during this audit.
+- `frontend: npm run build` â€” passed; Vite emitted a chunk-size warning for the 569.87 kB JS bundle.
+- `frontend: npm run lint` â€” exit 0, 229 warnings, 0 errors. Warnings include many unused symbols and React hook initialization/unsafe-finally concerns.
+- Backend JavaScript `node --check` across files â€” passed.
+- `backend: npm test` â€” unavailable; script exits 1 with `Error: no test specified`.
+- Current-source API instance on port 5001 â€” login and role checks described above passed. Server stopped after the checks.
+- Mongoose schema validation â€” a venue-style audit record with `event: null` passed.
+- Existing configured API port 5000 â€” feature routes returned 404 during this audit.
