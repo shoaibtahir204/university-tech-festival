@@ -1,0 +1,310 @@
+﻿# CSC336 P41 requirements testing checklist
+
+Checklist transcribed from the supplied complete testing prompt. Status begins as NOT TESTED; an item only changes after its behavior is verified. Use PASS, FAIL, PARTIAL, NOT TESTED, or BLOCKED.
+
+## Requirement checklist
+
+- [ ] TC-001: Verify administrator login.
+- [ ] TC-002: Verify organizer login.
+- [ ] TC-003: Verify participant login.
+- [ ] TC-004: Verify all three judge accounts can log in independently.
+- [ ] TC-005: Verify invalid credentials are rejected.
+- [ ] TC-006: Verify expired or invalid tokens are rejected.
+- [ ] TC-007: Verify unauthenticated users cannot access protected APIs.
+- [ ] TC-008: Verify participants cannot access administrator APIs.
+- [ ] TC-009: Verify organizers cannot modify events they do not own.
+- [ ] TC-010: Verify judges cannot access competitions that are not assigned to them.
+- [ ] TC-011: Verify one judge cannot access another judge's private drafts.
+- [ ] TC-012: Verify frontend role restrictions and backend authorization agree.
+- [ ] TC-013: Attempt unauthorized direct API requests, not just UI navigation.
+- [ ] TC-014: Verify the festival program is publicly accessible.
+- [ ] TC-015: Verify the festival contains three program days.
+- [ ] TC-016: Browse events by day.
+- [ ] TC-017: Browse events by venue.
+- [ ] TC-018: Open event details.
+- [ ] TC-019: Verify remaining places are calculated correctly.
+- [ ] TC-020: Verify published unscheduled events remain available for registration.
+- [ ] TC-021: Verify unscheduled events are clearly identified.
+- [ ] TC-022: Verify participant confirmed sessions appear in chronological order.
+- [ ] TC-023: Verify waiting-list commitments appear separately.
+- [ ] TC-024: Verify unscheduled commitments appear separately.
+- [ ] TC-025: Create a venue with valid information.
+- [ ] TC-026: Attempt to create two venues with the same code.
+- [ ] TC-027: Attempt to create a venue with an empty name.
+- [ ] TC-028: Attempt to create a venue with zero seats.
+- [ ] TC-029: Attempt to create a venue with negative seats.
+- [ ] TC-030: Verify venue codes are unique.
+- [ ] TC-031: Verify workshop capacity requires one seat per advertised place.
+- [ ] TC-032: Verify competition capacity requires four seats per advertised team.
+- [ ] TC-033: Verify competition seat calculations use maximum advertised capacity, not current enrollment.
+- [ ] TC-034: Attempt to reduce venue capacity below existing allocations.
+- [ ] TC-035: Verify invalid capacity reduction is rejected without damaging existing allocations.
+- [ ] TC-036: Schedule an owned event successfully.
+- [ ] TC-037: Attempt to schedule an event owned by another organizer.
+- [ ] TC-038: Verify valid festival-day assignment.
+- [ ] TC-039: Verify sessions can start at 09:00.
+- [ ] TC-040: Verify sessions can end at 18:00.
+- [ ] TC-041: Reject sessions before 09:00.
+- [ ] TC-042: Reject sessions after 18:00.
+- [ ] TC-043: Reject session times that are not on the hour or half hour.
+- [ ] TC-044: Reject zero-duration sessions.
+- [ ] TC-045: Reject negative-duration sessions.
+- [ ] TC-046: Verify Pakistan timezone handling.
+- [ ] TC-047: Verify back-to-back sessions are allowed.
+- [ ] TC-048: Reject overlapping venue sessions.
+- [ ] TC-049: Reject overlapping confirmed participant sessions.
+- [ ] TC-050: Reject overlapping assigned judge sessions.
+- [ ] TC-051: Successfully move an already allocated event to another available session.
+- [ ] TC-052: Verify an allocated event cannot revert to unscheduled status.
+- [ ] TC-053: Verify rejected scheduling changes preserve the original allocation.
+- [ ] TC-054: Verify conflict responses identify affected records without exposing another event's private roster.
+- [ ] TC-055: Verify confirmed participants receive notifications after first allocation.
+- [ ] TC-056: Verify confirmed participants receive notifications after successful rescheduling.
+- [ ] TC-057: Verify organizers can retrieve the current event allocation.
+- [ ] TC-058: Open two independent organizer sessions.
+- [ ] TC-059: Attempt simultaneous reservations for the same venue and overlapping session.
+- [ ] TC-060: Attempt simultaneous bookings for the last available event places.
+- [ ] TC-061: Read an event's current session version in two sessions.
+- [ ] TC-062: Update the event from the first session.
+- [ ] TC-063: Attempt an update from the second session using its old version.
+- [ ] TC-064: Verify the original successful allocation remains intact.
+- [ ] TC-065: Refresh both sessions and verify consistent database state.
+- [ ] TC-066: Test concurrent payment verification.
+- [ ] TC-067: Test concurrent refund installments.
+- [ ] TC-068: Test concurrent waiting-list allocation.
+- [ ] TC-069: Verify no race condition causes duplicate allocations or financial transactions.
+- [ ] TC-070: Register a participant in an available workshop.
+- [ ] TC-071: Register a valid team in a competition.
+- [ ] TC-072: Attempt confirmation when one team member has a conflicting confirmed session.
+- [ ] TC-073: Verify participants can join a full event's waiting list.
+- [ ] TC-074: Verify participant maximum allowance is four confirmed entries.
+- [ ] TC-075: Attempt a fifth confirmed entry.
+- [ ] TC-076: Verify waiting-list claims do not incorrectly count as confirmed entries.
+- [ ] TC-077: Verify awarded claims immediately count against every member's allowance.
+- [ ] TC-078: Verify vacancy allocation prioritizes the largest entry capacity first.
+- [ ] TC-079: Verify ascending event-code tie-breaking.
+- [ ] TC-080: Verify division priority C, A, B.
+- [ ] TC-081: Verify highest priority within each division.
+- [ ] TC-082: Verify original queue order is respected.
+- [ ] TC-083: Verify skipped claims retain their queue positions.
+- [ ] TC-084: Verify allocation after schedule changes.
+- [ ] TC-085: Verify allocation after withdrawal.
+- [ ] TC-086: Verify ineligible claims are skipped correctly.
+- [ ] TC-087: Verify no participant is allocated into overlapping sessions.
+- [ ] TC-088: Verify every confirmed registration receives exactly one invoice.
+- [ ] TC-089: Verify registrations confirmed before program release also receive invoices.
+- [ ] TC-090: Verify a confirmation strictly before the registration midpoint receives a 10% discount.
+- [ ] TC-091: Verify confirmation exactly at the midpoint receives no discount.
+- [ ] TC-092: Verify confirmation after the midpoint receives no discount.
+- [ ] TC-093: Verify waiting-list time does not determine discount eligibility.
+- [ ] TC-094: Verify original confirmation time determines the invoice amount.
+- [ ] TC-095: Verify rounding uses nearest whole rupee with halves rounded upward.
+- [ ] TC-096: Verify invoice amount cannot change simply because time passes.
+- [ ] TC-097: Verify duplicate invoice creation is prevented.
+- [ ] TC-098: Submit a valid simulated payment.
+- [ ] TC-099: Verify workshop entrant payment authorization.
+- [ ] TC-100: Verify only the recorded team captain can submit team payment.
+- [ ] TC-101: Reject payment submission from an unauthorized team member.
+- [ ] TC-102: Reject payment below outstanding balance.
+- [ ] TC-103: Reject payment above outstanding balance if full exact-balance payment is required.
+- [ ] TC-104: Verify zero-charge invoices are immediately settled.
+- [ ] TC-105: Reject another pending payment submission for the same entry.
+- [ ] TC-106: Verify administrator can verify a pending payment.
+- [ ] TC-107: Verify administrator can reject a pending payment.
+- [ ] TC-108: Verify rejection reason is mandatory and recorded.
+- [ ] TC-109: Verify payment references are unique across the entire festival.
+- [ ] TC-110: Test references with different capitalization.
+- [ ] TC-111: Test references with leading and trailing whitespace.
+- [ ] TC-112: Verify rejected references cannot be reused.
+- [ ] TC-113: Verify replacement payments require fresh references.
+- [ ] TC-114: Reject additional payments for settled invoices.
+- [ ] TC-115: Verify financial history is preserved.
+- [ ] TC-116: Verify every submitted roster member can access their entry statement.
+- [ ] TC-117: Verify access remains available after withdrawal.
+- [ ] TC-118: Verify original fee is displayed.
+- [ ] TC-119: Verify discount is displayed.
+- [ ] TC-120: Verify final charge is displayed.
+- [ ] TC-121: Verify verified payments are displayed.
+- [ ] TC-122: Verify outstanding balance is displayed.
+- [ ] TC-123: Verify refund entitlement is displayed.
+- [ ] TC-124: Verify refund installments are displayed.
+- [ ] TC-125: Verify refund still due is displayed.
+- [ ] TC-126: Verify administrators can retrieve statements using entry ID.
+- [ ] TC-127: Verify administrators can retrieve statements using payment reference.
+- [ ] TC-128: Verify a later registration creates a separate financial statement.
+- [ ] TC-129: Attempt to open attendance before registration closes.
+- [ ] TC-130: Attempt to open attendance for an unscheduled event.
+- [ ] TC-131: Open attendance for a scheduled event after registration closes.
+- [ ] TC-132: Verify venue, session and roster are fixed.
+- [ ] TC-133: Mark a fully settled participant present.
+- [ ] TC-134: Mark a fully settled participant absent.
+- [ ] TC-135: Attempt to mark an unsettled participant present.
+- [ ] TC-136: Attempt to finalize attendance while decisions are missing.
+- [ ] TC-137: Finalize complete attendance.
+- [ ] TC-138: Attempt to revise final attendance.
+- [ ] TC-139: Perform voluntary withdrawal.
+- [ ] TC-140: Verify voluntary refund entitlement is 70% of verified payment.
+- [ ] TC-141: Test refund rounding, including half-rupee values.
+- [ ] TC-142: Perform organizer withdrawal.
+- [ ] TC-143: Verify organizer withdrawal refund entitlement is 100%.
+- [ ] TC-144: Verify outstanding balance is voided.
+- [ ] TC-145: Verify pending payment is voided.
+- [ ] TC-146: Verify previous financial records remain available.
+- [ ] TC-147: Verify subsequent registration creates an independent statement.
+- [ ] TC-148: Assign three distinct judges to a scheduled competition.
+- [ ] TC-149: Attempt to assign the same judge twice.
+- [ ] TC-150: Attempt to assign fewer than three judges.
+- [ ] TC-151: Attempt to assign overlapping sessions to one judge.
+- [ ] TC-152: Verify judges can access only assigned competitions.
+- [ ] TC-153: Submit the first evaluation and verify judge assignments become fixed.
+- [ ] TC-154: Attempt to modify assignments after evaluation submission.
+- [ ] TC-155: Verify workshops do not receive competitive scores.
+- [ ] TC-156: Cancel a published event before attendance opens.
+- [ ] TC-157: Attempt cancellation after attendance opens.
+- [ ] TC-158: Verify canceled event cannot be reopened.
+- [ ] TC-159: Verify venue is released.
+- [ ] TC-160: Verify judges are released.
+- [ ] TC-161: Verify active entries become withdrawn.
+- [ ] TC-162: Verify pending invitations are ended.
+- [ ] TC-163: Verify active schedules no longer contain the canceled session.
+- [ ] TC-164: Verify public cancellation record remains visible.
+- [ ] TC-165: Verify waiting-list allocation can continue for other events.
+- [ ] TC-166: Verify nobody can register into the canceled event.
+- [ ] TC-167: Verify all affected entrants receive notifications.
+- [ ] TC-168: Verify previously withdrawn entries are included in cancellation refund calculations.
+- [ ] TC-169: Verify verified payments become fully refundable.
+- [ ] TC-170: Verify previous refund entitlement is replaced by cancellation entitlement.
+- [ ] TC-171: Subtract amounts already refunded.
+- [ ] TC-172: Verify unpaid balances and pending payment submissions are voided.
+- [ ] TC-173: Verify payment verification status at cancellation is preserved.
+- [ ] TC-174: Create a valid refund installment.
+- [ ] TC-175: Attempt installment exceeding unpaid refund entitlement.
+- [ ] TC-176: Verify transaction IDs are unique.
+- [ ] TC-177: Attempt to reuse a transaction ID for a different operation.
+- [ ] TC-178: Create multiple valid installments.
+- [ ] TC-179: Verify total refunds never exceed the entitlement.
+- [ ] TC-180: Verify refund still due is calculated correctly.
+- [ ] TC-181: Test simultaneous refund submissions.
+- [ ] TC-182: Test team with four roster members and three present.
+- [ ] TC-183: Test team with five roster members and four present.
+- [ ] TC-184: Test team with six roster members and five present.
+- [ ] TC-185: Verify the captain is counted only once.
+- [ ] TC-186: Verify captain absence prevents qualification even if the attendance percentage is sufficient.
+- [ ] TC-187: Verify excluded teams receive a reason.
+- [ ] TC-188: Verify excluded teams receive no rank.
+- [ ] TC-189: Verify judges can evaluate only eligible teams after attendance is final.
+- [ ] TC-190: Verify each judge can save an incomplete private draft.
+- [ ] TC-191: Verify Design score accepts only whole numbers from 0 to 100.
+- [ ] TC-192: Verify Execution score accepts only whole numbers from 0 to 100.
+- [ ] TC-193: Verify Impact score accepts only whole numbers from 0 to 100.
+- [ ] TC-194: Reject negative scores.
+- [ ] TC-195: Reject scores greater than 100.
+- [ ] TC-196: Reject decimal scores.
+- [ ] TC-197: Reject submission if one criterion is missing.
+- [ ] TC-198: Submit a complete evaluation.
+- [ ] TC-199: Revise own submitted evaluation before publication.
+- [ ] TC-200: Verify previous submitted version remains preserved.
+- [ ] TC-201: Verify unfinished revision does not overwrite previous submitted score.
+- [ ] TC-202: Verify author and festival timestamp are recorded.
+- [ ] TC-203: Verify one judge cannot edit another judge's evaluation.
+- [ ] TC-204: Verify average Design score across three judges.
+- [ ] TC-205: Verify average Execution score across three judges.
+- [ ] TC-206: Verify average Impact score across three judges.
+- [ ] TC-207: Verify weighted score calculation:
+- [ ] TC-208: Verify ranking uses unrounded final scores.
+- [ ] TC-209: Verify higher unrounded Execution average breaks equal final-score ties.
+- [ ] TC-210: Verify earlier original entry submission order breaks remaining ties.
+- [ ] TC-211: Verify consecutive ranking starts at one.
+- [ ] TC-212: Verify displayed scores use two decimal places and half-up rounding.
+- [ ] TC-213: Verify calculations use current submitted versions rather than old revisions.
+- [ ] TC-214: Attempt publication by a non-owner organizer.
+- [ ] TC-215: Attempt publication before attendance is final.
+- [ ] TC-216: Attempt publication when an eligible team has fewer than three submitted evaluations.
+- [ ] TC-217: Attempt publication when no team qualifies.
+- [ ] TC-218: Publish valid results.
+- [ ] TC-219: Verify ordinary evaluation editing becomes locked.
+- [ ] TC-220: Verify first publication is immutable.
+- [ ] TC-221: Verify all eligible members receive notifications.
+- [ ] TC-222: Verify visitors can select a competition.
+- [ ] TC-223: Verify visitors can select a publication version.
+- [ ] TC-224: Verify participants can view their criterion averages, score and rank.
+- [ ] TC-225: Verify unpublished evaluations remain private.
+- [ ] TC-226: Submit an appeal as the recorded captain of a ranked team.
+- [ ] TC-227: Reject appeal from an unauthorized team member.
+- [ ] TC-228: Reject appeal without written grounds.
+- [ ] TC-229: Verify one challenge per criterion per competition.
+- [ ] TC-230: Verify appeal starts at first publication.
+- [ ] TC-231: Verify appeal deadline is exactly 18 festival hours after first publication.
+- [ ] TC-232: Verify the closing instant is excluded.
+- [ ] TC-233: Verify subsequent publications do not restart the deadline.
+- [ ] TC-234: Verify timely appeals remain actionable after festival closing.
+- [ ] TC-235: Verify only administrators can decide appeals.
+- [ ] TC-236: Verify written rejection reasons are mandatory.
+- [ ] TC-237: Accept an appeal using a different certified whole score from 0 to 100.
+- [ ] TC-238: Reject a certified score outside the valid range.
+- [ ] TC-239: Verify original judge records remain unchanged.
+- [ ] TC-240: Verify previous appeal decisions remain preserved.
+- [ ] TC-241: Verify accepted appeals create exactly one new ranking for all teams.
+- [ ] TC-242: Verify rejected appeals leave ranking unchanged.
+- [ ] TC-243: Verify notifications reach the appellant and members whose ranks or displayed scores changed.
+- [ ] TC-244: Verify decisions based on superseded rankings require fresh review.
+- [ ] TC-245: Filter reports by organizer.
+- [ ] TC-246: Filter reports by event.
+- [ ] TC-247: Apply organizer and event filters jointly.
+- [ ] TC-248: Verify entry counts by status.
+- [ ] TC-249: Verify verified receipts.
+- [ ] TC-250: Verify refunds paid.
+- [ ] TC-251: Verify refunds outstanding.
+- [ ] TC-252: Verify net cash retained.
+- [ ] TC-253: Verify reports include withdrawn entries.
+- [ ] TC-254: Verify canceled events are included correctly.
+- [ ] TC-255: Verify refund installments are not double-counted.
+- [ ] TC-256: Verify event allocation is recorded.
+- [ ] TC-257: Verify rescheduling is recorded.
+- [ ] TC-258: Verify payment submission is recorded.
+- [ ] TC-259: Verify payment verification and rejection are recorded.
+- [ ] TC-260: Verify withdrawal is recorded.
+- [ ] TC-261: Verify cancellation is recorded.
+- [ ] TC-262: Verify refund installment is recorded.
+- [ ] TC-263: Verify appeal submission and ruling are recorded.
+- [ ] TC-264: Verify result publication is recorded.
+- [ ] TC-265: Verify actor is correctly identified.
+- [ ] TC-266: Verify festival timestamp is recorded.
+- [ ] TC-267: Verify before-and-after values are preserved.
+- [ ] TC-268: Verify automated actions identify their actor as System.
+- [ ] TC-269: Verify audit records cannot be silently modified or deleted through unauthorized operations.
+- [ ] TC-270: Repeat a successful payment verification request.
+- [ ] TC-271: Repeat an allocation request.
+- [ ] TC-272: Repeat a refund installment request with the same idempotency key.
+- [ ] TC-273: Retry an identical request after simulating a lost response.
+- [ ] TC-274: Reuse a transaction ID for a different operation.
+- [ ] TC-275: Verify notification retries do not generate duplicate notifications.
+- [ ] TC-276: Verify simultaneous requests cannot violate financial balances or capacity limits.
+- [ ] TC-277: Every navigation link works.
+- [ ] TC-278: Every form submits correctly.
+- [ ] TC-279: Every button performs its intended operation.
+- [ ] TC-280: Every dashboard displays real backend data.
+- [ ] TC-281: Loading indicators appear correctly.
+- [ ] TC-282: Success messages appear correctly.
+- [ ] TC-283: Error messages appear correctly.
+- [ ] TC-284: Invalid form inputs are handled.
+- [ ] TC-285: Role-based navigation is correct.
+- [ ] TC-286: Protected pages cannot be accessed by unauthorized roles.
+- [ ] TC-287: Page refresh preserves valid authentication.
+- [ ] TC-288: Data updates correctly after operations.
+- [ ] TC-289: No console errors.
+- [ ] TC-290: No failed network requests caused by incorrect API integration.
+- [ ] TC-291: No broken images or missing components.
+- [ ] TC-292: Responsive layouts work on desktop, tablet and mobile.
+- [ ] TC-293: No fake buttons or nonfunctional features.
+- [ ] TC-294: No unnecessary duplicate pages or broken routes.
+
+## Additional mandatory coverage
+- [ ] Inspect complete source tree, architecture, frontend/backend, models/controllers/routes/middleware.
+- [ ] Use real backend and database behavior; never infer functionality from UI presence or HTTP success alone.
+- [ ] API/database: methods, status/validation/response/errors, authz, relationships/indexes/atomicity/transactions, orphan/duplicate/data leak checks.
+- [ ] Frontend: all pages/navigation/forms/buttons/data/loading/messages/validation/roles/refresh/responsiveness/console/network/assets/routes.
+- [ ] Production HTTPS application and deployment configuration (distinct from localhost).
+- [ ] Use isolated test database where possible; preserve existing project and database data.
+- [ ] When a failure is fixed, record root cause and files changed, rerun failed and related checks, verify integrity.
+- [ ] Final report includes counts, missing requirements, fixes, remaining issues, database/security/deployment verification, readiness.

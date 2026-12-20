@@ -21,6 +21,18 @@ import ManageEvents from "./pages/ManageEvents";
 import AdminDashboard from "./pages/AdminDashboard";
 import Users from "./pages/Users";
 import JudgeIdentity from "./pages/JudgeIdentity";
+import VenueManagement from "./pages/VenueManagement";
+import SessionScheduling from "./pages/SessionScheduling";
+import InvoicePayment from "./pages/InvoicePayment";
+import AttendanceManagement from "./pages/AttendanceManagement";
+import JudgeAssignment from "./pages/JudgeAssignment";
+import JudgeEvaluations from "./pages/JudgeEvaluations";
+import ResultsPublication from "./pages/ResultsPublication";
+import Appeals from "./pages/Appeals";
+import FinancialReports from "./pages/FinancialReports";
+import AuditTrail from "./pages/AuditTrail";
+import RefundManagement from "./pages/RefundManagement";
+import Cancellations from "./pages/Cancellations";
 
 const rolePath = {
   Admin: "/admin",
@@ -68,6 +80,7 @@ function AppRoutes() {
           <Route path="/participant/teams" element={<MyTeams />} />
           <Route path="/participant/invitations" element={<Invitations />} />
           <Route path="/participant/notifications" element={<Notifications />} />
+          <Route path="/participant/invoice" element={<InvoicePayment />} />
         </Route>
         <Route
           path="/organizer"
@@ -82,6 +95,38 @@ function AppRoutes() {
           element={
             <ProtectedRoute roles={["Organizer"]}>
               <ManageEvents />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/organizer/schedule"
+          element={
+            <ProtectedRoute roles={["Organizer"]}>
+              <SessionScheduling />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/organizer/judges"
+          element={
+            <ProtectedRoute roles={["Organizer"]}>
+              <JudgeAssignment />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/organizer/attendance"
+          element={
+            <ProtectedRoute roles={["Organizer"]}>
+              <AttendanceManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/organizer/results"
+          element={
+            <ProtectedRoute roles={["Organizer"]}>
+              <ResultsPublication />
             </ProtectedRoute>
           }
         />
@@ -102,10 +147,66 @@ function AppRoutes() {
           }
         />
         <Route
+          path="/admin/venues"
+          element={
+            <ProtectedRoute roles={["Admin"]}>
+              <VenueManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/reports"
+          element={
+            <ProtectedRoute roles={["Admin"]}>
+              <FinancialReports />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/audit"
+          element={
+            <ProtectedRoute roles={["Admin"]}>
+              <AuditTrail />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/appeals"
+          element={
+            <ProtectedRoute roles={["Admin"]}>
+              <Appeals />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/refunds"
+          element={
+            <ProtectedRoute roles={["Admin"]}>
+              <RefundManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/cancellations"
+          element={
+            <ProtectedRoute roles={["Admin"]}>
+              <Cancellations />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/judge"
           element={
             <ProtectedRoute roles={["Judge"]}>
               <JudgeIdentity />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/judge/evaluations"
+          element={
+            <ProtectedRoute roles={["Judge"]}>
+              <JudgeEvaluations />
             </ProtectedRoute>
           }
         />

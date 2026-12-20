@@ -11,6 +11,7 @@ const {
   notifyPromotion,
   notifyWithdrawal
 } = require("../services/notificationService");
+const { generateInvoice } = require("../controllers/invoiceController");
 
 const MAX_ALLOWANCE = 4;
 const DIVISION_ORDER = { C: 0, A: 1, B: 2 };
@@ -156,6 +157,8 @@ const promoteWaitingListForEvent = async (event, session) => {
           { session }
         );
       }
+
+      await generateInvoice(entryDoc, session);
 
       const eventData = await Event.findById(event._id)
         .session(session ? session : null);
@@ -325,6 +328,10 @@ const registerForEvent = async (req, res) => {
         entryDoc._id
       );
 
+      if (status === "Confirmed") {
+        await generateInvoice(entryDoc, session);
+      }
+
       await session.commitTransaction();
       session.endSession();
 
@@ -470,6 +477,10 @@ const registerForEvent = async (req, res) => {
             m.user.toString(), eventWithSession, "Waiting", team.name, entryDoc._id, team._id
           );
         }
+      }
+
+      if (status === "Confirmed") {
+        await generateInvoice(entryDoc, session);
       }
 
       await session.commitTransaction();
