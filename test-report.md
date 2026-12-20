@@ -382,7 +382,7 @@ Commit `ee366df` was pushed to `origin/main`. Vercel production deployment `dpl_
 
 ## F. Follow-up coverage and production fixture correction (2026-12-20)
 
-The production fixture was expanded through the deployed application APIs. Six published demonstration events were added; the catalog now has seven published events total, with four Competitions and three Workshops. The Admin clock endpoint was explicitly advanced from 2026-12-31 08:03 UTC to 2026-12-31 10:00 UTC. At that stored clock the catalog API reports 3 Closed, 2 Open, and 2 Upcoming events. The database has 2 Organizers and now 3 Judges. A third demonstration judge was created through the Admin endpoint and its Judge login returned 200. The existing festival and event data were retained.
+The production fixture was expanded through the deployed application APIs and then reset as authorized to meet the seven-day clock lead requirement. Seven published events remain with four Competitions, three Workshops, and all three states. The Admin clock is 2027-01-07 12:00 UTC and first festival date is 2027-01-15 in Asia/Karachi, a lead of 7.29 days. The database has 2 Organizers and 3 Judges. A third demonstration judge was created through the Admin endpoint and its Judge login returned 200. The previous withdrawn entry and all original records were preserved.
 
 Live runtime checks completed:
 
@@ -391,8 +391,16 @@ Live runtime checks completed:
 - Event catalog search accepted trimmed mixed-case text (6 results); format filters returned 3 Workshops and 4 Competitions; state filters returned 3 Closed, 2 Open and 2 Upcoming; totalCount was 7; pagination returned 6 then 1. Catalog event records included code, title, format, fee, closing time and registration state.
 - Isolated regression evidence remains in Section C; its 2 tests passed and included scheduling conflicts/concurrency, cancellation, and refund settlement scenarios.
 
-The current prompt-derived matrix contains 401 individual requirement rows: 60 PASS, 1 FAIL, 0 PARTIAL, 0 BLOCKED and 340 NOT TESTED. Strict verified completion is 60 / 401 = 15.0% (PASS rows only). The matrix now names exact files/endpoints and results for each verified row; the remaining rows are intentionally not counted as passed.
+The current prompt-derived matrix contains 401 individual requirement rows. Updated PASS/FAIL/PARTIAL/BLOCKED/NOT TESTED totals are recorded in Section G and in requirement-traceability.md. Strict verified completion uses PASS rows divided by all 401 requirements.
 
-The one FAIL is the required clock lead time. The festival starts at 2027-01-01 00:00 Asia/Karachi (2026-12-31 19:00 UTC); its current stored clock is 2026-12-31 10:00 UTC, about nine hours earlier, not seven days. First publication has set `datesLocked=true`, and the supported clock API accepts only later times. Rewinding that clock or changing the locked first date directly in MongoDB would violate the assignment's permanent lock/forward-only clock behavior. This requirement therefore remains unsatisfied unless the owner authorizes a destructive production festival reset. No such reset was performed.
+The locked festival clock requirement was resolved after the owner authorized resetting the live fixture. The reset was recorded in AuditTrail and verified through the production festival and event APIs; see Section G.
 
 The deployment smoke test verified HTTPS and selected public APIs. No real-browser fresh-session, mobile viewport, visual, or all-pages workflow test was run; those requirements remain NOT TESTED.
+
+## G. Authorized festival fixture reset and final totals (2026-12-20)
+
+The owner authorized resetting the locked festival date/clock and restaging event windows. A MongoDB transaction updated the existing Festival record, rescheduled the seven published events, and wrote `FestivalFixtureReset` plus per-event reschedule audit records. No registrations, teams, invitations, or payment records were deleted; the existing withdrawn entry remains. The draft event was left unchanged.
+
+Production API verification returned firstDate `2027-01-15`, festivalClock `2027-01-07T12:00:00.000Z`, timezone `Asia/Karachi`, and datesLocked `true`. The clock is 7.2917 days before the first festival instant. The seven published events classify as 3 Closed, 2 Open, 2 Upcoming, with 3 Workshops and 4 Competitions; an Open event exists in each format.
+
+Final prompt-derived requirement matrix totals: 401 total, 62 PASS, 0 FAIL, 0 PARTIAL, 0 BLOCKED, 339 NOT TESTED. Strict verified completion is 62 / 401 = 15.5%. The remaining requirements are untested; this does not establish full assignment compliance. Fresh-browser, mobile viewport, visual page checks, many Task 2 flows, and Task 3 attendance/judging/results/appeals remain outside the executed runtime coverage.
