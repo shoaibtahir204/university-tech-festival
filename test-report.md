@@ -375,3 +375,7 @@ The previous 294-row checklist in this report is historical and does not yet cla
 - Close the transaction on superseded appeal rejection.
 
 Frontend production build passed. Backend syntax checks passed for all controllers changed in this audit.
+
+## E. Production deployment verification (2026-12-20)
+
+Commit `ee366df` was pushed to `origin/main`. Vercel production deployment `dpl_EqByRNK5cwn245ZhsJXrmorB12Qh` reached READY and was aliased to `https://university-tech-festival-ten.vercel.app`. HTTP smoke checks on the alias returned: `/` 200, `/api/events` 200, `/api/festival` 200, `/api/cancellations/public` 200, `/api/venues` 401 without authentication. These checks verify availability and the protected route response; they do not constitute full end-to-end UI or role-flow coverage.
