@@ -362,7 +362,7 @@ The production deployment completed after the initial audit. Vercel reported dep
 
 `npm run test:isolated` passed against a uniquely named temporary MongoDB database. No production records were used or changed. Results: 2 tests passed, 0 failed, 0 skipped. The API integration test covered canonical schedule times, stale session versions, venue collision rejection, simultaneous venue reservations (one accepted, one rejected), participant conflict on registration and rescheduling, judge overlap rejection, cancellation blocked after attendance opens, event cancellation cleanup, payment and refund entitlement handling, public cancellation notices, team member invoice access, concurrent refund settlements, and refusal to republish a canceled event. The unit check covered adjacent and overlapping time ranges.
 
-The previous 294-row checklist in this report is historical and does not yet classify each new isolated assertion under its own row. The current code changes and targeted evidence are summarized in Section D; they do not turn unexecuted rows into passes. Production fixture readiness remains limited: the live festival currently lacks the required event/state/account coverage and has a festival clock less than seven days before its first date. Production fixtures were left untouched.
+The earlier 294-row summary predates the follow-up production fixture and targeted runtime checks documented in Section F. The prompt-derived matrix in requirement-traceability.md is the current requirement-level status source.
 
 ## D. Corrections made during this audit
 
@@ -379,3 +379,20 @@ Frontend production build passed. Backend syntax checks passed for all controlle
 ## E. Production deployment verification (2026-12-20)
 
 Commit `ee366df` was pushed to `origin/main`. Vercel production deployment `dpl_EqByRNK5cwn245ZhsJXrmorB12Qh` reached READY and was aliased to `https://university-tech-festival-ten.vercel.app`. HTTP smoke checks on the alias returned: `/` 200, `/api/events` 200, `/api/festival` 200, `/api/cancellations/public` 200, `/api/venues` 401 without authentication. These checks verify availability and the protected route response; they do not constitute full end-to-end UI or role-flow coverage.
+
+## F. Follow-up coverage and production fixture correction (2026-12-20)
+
+The production fixture was expanded through the deployed application APIs. Six published demonstration events were added; the catalog now has seven published events total, with four Competitions and three Workshops. The Admin clock endpoint was explicitly advanced from 2026-12-31 08:03 UTC to 2026-12-31 10:00 UTC. At that stored clock the catalog API reports 3 Closed, 2 Open, and 2 Upcoming events. The database has 2 Organizers and now 3 Judges. A third demonstration judge was created through the Admin endpoint and its Judge login returned 200. The existing festival and event data were retained.
+
+Live runtime checks completed:
+
+- Demo Admin, Organizer, Participant and Judge accounts returned 200 from sign-in; the newly created third Judge also returned 200.
+- Unauthenticated and invalid-token venue requests returned 401. Participant and Judge requests to the Admin user list returned 403; Organizer request to Admin role totals returned 403; Admin role totals returned 200. Participant and Judge event-creation requests returned 403.
+- Event catalog search accepted trimmed mixed-case text (6 results); format filters returned 3 Workshops and 4 Competitions; state filters returned 3 Closed, 2 Open and 2 Upcoming; totalCount was 7; pagination returned 6 then 1. Catalog event records included code, title, format, fee, closing time and registration state.
+- Isolated regression evidence remains in Section C; its 2 tests passed and included scheduling conflicts/concurrency, cancellation, and refund settlement scenarios.
+
+The current prompt-derived matrix contains 401 individual requirement rows: 60 PASS, 1 FAIL, 0 PARTIAL, 0 BLOCKED and 340 NOT TESTED. Strict verified completion is 60 / 401 = 15.0% (PASS rows only). The matrix now names exact files/endpoints and results for each verified row; the remaining rows are intentionally not counted as passed.
+
+The one FAIL is the required clock lead time. The festival starts at 2027-01-01 00:00 Asia/Karachi (2026-12-31 19:00 UTC); its current stored clock is 2026-12-31 10:00 UTC, about nine hours earlier, not seven days. First publication has set `datesLocked=true`, and the supported clock API accepts only later times. Rewinding that clock or changing the locked first date directly in MongoDB would violate the assignment's permanent lock/forward-only clock behavior. This requirement therefore remains unsatisfied unless the owner authorizes a destructive production festival reset. No such reset was performed.
+
+The deployment smoke test verified HTTPS and selected public APIs. No real-browser fresh-session, mobile viewport, visual, or all-pages workflow test was run; those requirements remain NOT TESTED.
