@@ -25,8 +25,8 @@ const settleRefundInstallment = async (req, res) => {
       return res.status(400).json({ message: "Invalid entry ID." });
     }
 
-    if (typeof amount !== "number" || amount <= 0) {
-      return res.status(400).json({ message: "Amount must be a positive number." });
+    if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) {
+      return res.status(400).json({ message: "Amount must be a positive whole number of rupees." });
     }
 
     session = await mongoose.startSession();
@@ -53,6 +53,11 @@ const settleRefundInstallment = async (req, res) => {
       return res.status(404).json({ message: "Invoice not found for this entry." });
     }
 
+    // The invoice write makes concurrent installment requests contend on one
+    // document, preventing two snapshots from over-refunding the same entry.
+    invoice.financialRevision = (invoice.financialRevision || 0) + 1;
+    await invoice.save({ session });
+
     const totalRefunded = await RefundInstallment.aggregate([
       { $match: { entry: entry._id } },
       { $group: { _id: null, total: { $sum: "$amount" } } }
@@ -60,8 +65,7 @@ const settleRefundInstallment = async (req, res) => {
 
     const alreadyRefunded = totalRefunded.length > 0 ? totalRefunded[0].total : 0;
 
-    const verifiedAmount = invoice.verifiedAmount || 0;
-    const refundEntitlement = verifiedAmount;
+    const refundEntitlement = invoice.refundEntitlement || 0;
     const remainingRefund = refundEntitlement - alreadyRefunded;
 
     if (amount > remainingRefund) {
@@ -112,7 +116,13 @@ const settleRefundInstallment = async (req, res) => {
     if (error.code === 11000) {
       return res.status(409).json({ message: "Transaction ID already used." });
     }
-    return res.status(500).json({ message: "Refund installment failed: " + error.message });
+    const concurrentWrite = error.code === 112 || error.code === 251 ||
+      (typeof error.hasErrorLabel === "function" && error.hasErrorLabel("TransientTransactionError"));
+    return res.status(concurrentWrite ? 409 : 500).json({
+      message: concurrentWrite
+        ? "A concurrent refund changed the remaining entitlement. Refresh and retry."
+        : "Refund installment failed: " + error.message
+    });
   }
 };
 
@@ -154,6 +164,10 @@ const getFinancialReport = async (req, res) => {
 
     const verifiedTotal = verifiedPayments.length > 0 ? verifiedPayments[0].total : 0;
     const refundsTotal = refundsPaid.length > 0 ? refundsPaid[0].total : 0;
+    const refundEntitlementTotal = invoices.reduce(
+      (sum, invoice) => sum + (invoice.refundEntitlement || 0),
+      0
+    );
 
     const entryCounts = {};
     for (const e of entries) {
@@ -170,7 +184,7 @@ const getFinancialReport = async (req, res) => {
       entryCounts,
       verifiedReceipts: verifiedTotal,
       refundsPaid: refundsTotal,
-      refundsOutstanding: Math.max(0, verifiedTotal - refundsTotal),
+      refundsOutstanding: Math.max(0, refundEntitlementTotal - refundsTotal),
       netCashRetained: verifiedTotal - refundsTotal
     };
 

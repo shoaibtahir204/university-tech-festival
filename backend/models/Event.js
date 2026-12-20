@@ -59,7 +59,7 @@ const eventSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["Draft", "Published"],
+      enum: ["Draft", "Published", "Canceled"],
       default: "Draft"
     },
 

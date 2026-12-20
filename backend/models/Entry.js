@@ -110,6 +110,12 @@ const entrySchema = new mongoose.Schema(
       default: null
     },
 
+    withdrawalType: {
+      type: String,
+      enum: ["Voluntary", "Organizer", "Cancellation"],
+      default: null
+    },
+
     withdrawnAt: {
       type: Date,
       default: null

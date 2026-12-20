@@ -43,9 +43,9 @@ export default function Home() {
   const { user, token, login } = useAuth();
   const navigate = useNavigate();
   const [festival, setFestival] = useState(null);
-  const [events, setEvents] = useState([]);
   const [totalEvents, setTotalEvents] = useState(0);
   const [deadlines, setDeadlines] = useState([]);
+  const [cancellations, setCancellations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -53,20 +53,27 @@ export default function Home() {
     let cancelled = false;
     (async () => {
       try {
-        const [fRes, eRes] = await Promise.all([
+        const [fRes, eRes, cRes] = await Promise.all([
           api.get("/api/festival"),
-          api.get("/api/events?sort=closingAsc&page=1")
+          api.get("/api/events?sort=closingAsc&page=1"),
+          api.get("/api/cancellations/public")
         ]);
         if (cancelled) return;
         setFestival(fRes.data);
         const clock = fRes.data ? new Date(fRes.data.festivalClock) : null;
-        const all = eRes.data.events || [];
         setTotalEvents(eRes.data.totalCount || 0);
+        const remainingPages = await Promise.all(
+          Array.from({ length: Math.max(0, (eRes.data.totalPages || 1) - 1) }, (_, index) =>
+            api.get(`/api/events?sort=closingAsc&page=${index + 2}`)
+          )
+        );
+        const all = [eRes, ...remainingPages].flatMap((response) => response.data.events || []);
         const upcoming = all
           .filter((e) => clock && new Date(e.closingAt) > clock)
+          .sort((a, b) => new Date(a.closingAt) - new Date(b.closingAt) || b.code.localeCompare(a.code))
           .slice(0, 3);
         setDeadlines(upcoming);
-        setEvents(all);
+        setCancellations(cRes.data.cancellations || []);
       } catch (err) {
         if (cancelled) return;
         setError("Unable to load festival information.");
@@ -83,8 +90,6 @@ export default function Home() {
         new Date(new Date(festival.firstDate).getTime() + 2 * 86400000)
       )}`
     : "-";
-
-  const handleLogin = () => navigate("/login");
 
   if (loading) {
     return (
@@ -117,6 +122,22 @@ export default function Home() {
               Festival dates: <span className="font-medium">{festivalDates}</span>
             </p>
           </div>
+
+          {cancellations.length > 0 && (
+            <section aria-labelledby="cancellation-notices" className="mb-8 rounded-xl border border-amber-200 bg-amber-50 p-5">
+              <h2 id="cancellation-notices" className="mb-3 text-lg font-semibold text-amber-950">Festival notices</h2>
+              <ul className="space-y-2">
+                {cancellations.map((item) => (
+                  <li key={item._id} className="text-sm text-amber-900">
+                    {item.publicRecord}
+                    {item.event?._id && (
+                      <Link className="ml-2 font-medium underline" to={`/events/${item.event._id}`}>Event details</Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {/* Stats cards */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
@@ -216,12 +237,12 @@ export default function Home() {
                 Register
               </Link>
             ) : (
-              <button
-                onClick={handleLogin}
+              <Link
+                to="/redirect"
                 className="bg-white text-gray-600 border border-gray-300 px-6 py-4 rounded-xl font-semibold text-center hover:bg-gray-50 transition-colors"
               >
-                Sign In
-              </button>
+                Go to Dashboard
+              </Link>
             )}
             <Link
               to="/events"

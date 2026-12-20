@@ -6,15 +6,21 @@ const User = require("../models/User");
 const Event = require("../models/Event");
 const Festival = require("../models/Festival");
 const mongoose = require("mongoose");
+const crypto = require("crypto");
 const {
   notifyRegistrationDecision,
   notifyPromotion,
   notifyWithdrawal
 } = require("../services/notificationService");
 const { generateInvoice } = require("../controllers/invoiceController");
+const SessionAllocation = require("../models/SessionAllocation");
+const Invoice = require("../models/Invoice");
+const Payment = require("../models/Payment");
+const { findParticipantConflict } = require("../services/schedulingService");
 
 const MAX_ALLOWANCE = 4;
 const DIVISION_ORDER = { C: 0, A: 1, B: 2 };
+const createEntryId = () => `E${crypto.randomUUID().replace(/-/g, "").toUpperCase()}`;
 
 // Calculate confirmed entries count (allowance consumed) for a participant.
 // Confirmed workshop = 1, confirmed competition membership = 1 each.
@@ -46,6 +52,7 @@ const hasActiveEntryForEvent = async (userId, eventId, session) => {
 
 // Get the registration state of an event relative to the festival clock.
 const getEventRegistrationState = (event, festivalClock) => {
+  if (event.status === "Canceled") return "Canceled";
   if (event.status !== "Published") return "Draft";
   if (festivalClock < event.openingAt) return "Upcoming";
   if (festivalClock < event.closingAt) return "Open";
@@ -76,6 +83,7 @@ const promoteWaitingListForEvent = async (event, session) => {
   if (vacancies <= 0) return { promoted: [] };
 
   const promoted = [];
+  const allocation = await SessionAllocation.findOne({ event: event._id }).session(session || null);
 
   while (vacancies > 0) {
     const waitingEntries = await Entry.find({
@@ -107,6 +115,23 @@ const promoteWaitingListForEvent = async (event, session) => {
           { session }
         );
         continue;
+      }
+
+      if (allocation) {
+        const conflict = await findParticipantConflict({
+          eventId: event._id,
+          memberIds: entry.members.map((member) => member.user._id),
+          festivalDay: allocation.festivalDay,
+          startTime: allocation.startTime,
+          endTime: allocation.endTime,
+          session
+        });
+        if (conflict) {
+          await Entry.findByIdAndUpdate(entry._id, {
+            $set: { blockingMembers: conflict.memberIds }
+          }, { session });
+          continue;
+        }
       }
 
       if (entry.blockingMembers && entry.blockingMembers.length > 0) {
@@ -293,12 +318,34 @@ const registerForEvent = async (req, res) => {
         });
       }
 
+      if (hasVacancy) {
+        const allocation = await SessionAllocation.findOne({ event: eventWithSession._id }).session(session);
+        if (allocation) {
+          const conflict = await findParticipantConflict({
+            eventId: eventWithSession._id,
+            memberIds: [participantId],
+            festivalDay: allocation.festivalDay,
+            startTime: allocation.startTime,
+            endTime: allocation.endTime,
+            session
+          });
+          if (conflict) {
+            await session.abortTransaction();
+            session.endSession();
+            return res.status(409).json({
+              message: "You have a confirmed registration that overlaps this session.",
+              conflict: { event: conflict.event, startTime: conflict.startTime, endTime: conflict.endTime }
+            });
+          }
+        }
+      }
+
       const status = hasVacancy ? "Confirmed" : "Waiting";
 
       const entry = await Entry.create(
         [
           {
-            entryId: `E${Date.now()}`,
+            entryId: createEntryId(),
             event: eventWithSession._id,
             participant: participantId,
             format: "Workshop",
@@ -416,6 +463,27 @@ const registerForEvent = async (req, res) => {
 
       const hasVacancy = confirmedCount < eventWithSession.capacity;
       const allEligible = !anyBlocked && hasVacancy;
+      if (allEligible) {
+        const allocation = await SessionAllocation.findOne({ event: eventWithSession._id }).session(session);
+        if (allocation) {
+          const conflict = await findParticipantConflict({
+            eventId: eventWithSession._id,
+            memberIds: acceptedMembers.map((member) => member.user),
+            festivalDay: allocation.festivalDay,
+            startTime: allocation.startTime,
+            endTime: allocation.endTime,
+            session
+          });
+          if (conflict) {
+            await session.abortTransaction();
+            session.endSession();
+            return res.status(409).json({
+              message: "A team member has a confirmed registration that overlaps this session.",
+              conflict: { event: conflict.event, startTime: conflict.startTime, endTime: conflict.endTime }
+            });
+          }
+        }
+      }
       const status = allEligible ? "Confirmed" : "Waiting";
 
       const captainUser = await User.findById(participantId);
@@ -423,7 +491,7 @@ const registerForEvent = async (req, res) => {
       const entry = await Entry.create(
         [
           {
-            entryId: `E${Date.now()}`,
+            entryId: createEntryId(),
             event: eventWithSession._id,
             participant: participantId,
             format: "Competition",
@@ -587,10 +655,48 @@ const withdrawEntry = async (req, res) => {
     }
 
     const wasConfirmed = entry.status === "Confirmed";
+    const withdrawalType = isOrganizer && !isAdmin ? "Organizer" : "Voluntary";
     entry.status = "Withdrawn";
     entry.withdrawnAt = new Date();
     entry.withdrawalReason = reason || null;
+    entry.withdrawalType = withdrawalType;
     entry.blockingMembers = [];
+
+    if (wasConfirmed) {
+      const invoice = await Invoice.findOne({ entry: entry._id }).session(session);
+      if (invoice) {
+        const refundEntitlement = withdrawalType === "Organizer"
+          ? invoice.verifiedAmount
+          : Math.round(invoice.verifiedAmount * 0.70 + 1e-9);
+        const beforeFinancials = {
+          refundEntitlement: invoice.refundEntitlement || 0,
+          outstandingBalance: invoice.outstandingBalance,
+          invoiceStatus: invoice.status
+        };
+        invoice.refundEntitlement = refundEntitlement;
+        invoice.outstandingBalance = 0;
+        invoice.status = "Voided";
+        invoice.financialRevision += 1;
+        await invoice.save({ session });
+        await Payment.updateMany(
+          { invoice: invoice._id, status: "Pending" },
+          { $set: { status: "Voided", decidedAt: new Date(), decidedBy: req.user.userId } },
+          { session }
+        );
+        await AuditTrail.create([{
+          event: event._id,
+          actionType: "WithdrawalFinancialsVoided",
+          actor: req.user.userId,
+          festivalTimestamp: festivalClock,
+          beforeValues: beforeFinancials,
+          afterValues: {
+            refundEntitlement,
+            outstandingBalance: invoice.outstandingBalance,
+            invoiceStatus: invoice.status
+          }
+        }], { session });
+      }
+    }
 
     if (entry.format === "Competition" && entry.team) {
       await Team.findByIdAndUpdate(
@@ -648,7 +754,9 @@ const getMyRegistrations = async (req, res) => {
 
     const userId = req.user.userId;
 
-    const entries = await Entry.find({ participant: userId })
+    const entries = await Entry.find({
+      $or: [{ participant: userId }, { "members.user": userId }]
+    })
       .populate("event", "code title format capacity closingAt status organizer")
       .populate("team", "name")
       .sort({ submittedAt: -1 });

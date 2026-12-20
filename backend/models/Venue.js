@@ -22,6 +22,12 @@ const venueSchema = new mongoose.Schema(
       required: true,
       min: 1,
       validate: Number.isInteger
+    },
+
+    scheduleRevision: {
+      type: Number,
+      default: 0,
+      min: 0
     }
   },
   { timestamps: true }

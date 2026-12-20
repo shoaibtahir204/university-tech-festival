@@ -72,6 +72,18 @@ const invoiceSchema = new mongoose.Schema(
       min: 0
     },
 
+    refundEntitlement: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+
+    financialRevision: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+
     outstandingBalance: {
       type: Number,
       required: true,

@@ -5,6 +5,7 @@ const Event = require("../models/Event");
 const User = require("../models/User");
 const mongoose = require("mongoose");
 const AuditTrail = require("../models/AuditTrail");
+const { sessionsOverlap } = require("../services/schedulingService");
 
 const assignJudges = async (req, res) => {
   let session;
@@ -90,11 +91,32 @@ const assignJudges = async (req, res) => {
       return res.status(400).json({ message: "All 3 IDs must be valid judges." });
     }
 
+    // Serialize competing assignments for the same judge documents.
+    for (const judgeId of [...uniqueIds].sort()) {
+      await User.updateOne(
+        { _id: judgeId, role: "Judge" },
+        { $inc: { scheduleRevision: 1 } },
+        { session }
+      );
+    }
+
     for (const judgeId of judgeIds) {
-      const conflict = await JudgeAssignment.findOne({
+      const assignmentsForJudge = await JudgeAssignment.find({
         judge: judgeId,
-        session: allocation._id
-      }).session(session);
+        competition: { $ne: competition._id }
+      }).populate("session").session(session);
+
+      const conflict = assignmentsForJudge.find((assignment) => {
+        const assignedSession = assignment.session;
+        return assignedSession &&
+          assignedSession.festivalDay === allocation.festivalDay &&
+          sessionsOverlap(
+            allocation.startTime,
+            allocation.endTime,
+            assignedSession.startTime,
+            assignedSession.endTime
+          );
+      });
 
       if (conflict) {
         const conflictEvent = await Event.findById(conflict.competition).select("code title");
@@ -106,7 +128,8 @@ const assignJudges = async (req, res) => {
             type: "JudgeConflict",
             judge: judgeId,
             event: conflictEvent ? conflictEvent.code : "Unknown",
-            session: allocation._id
+            startTime: conflict.session.startTime,
+            endTime: conflict.session.endTime
           }
         });
       }
@@ -155,7 +178,13 @@ const assignJudges = async (req, res) => {
       try { await session.abortTransaction(); } catch (e) {}
       try { session.endSession(); } catch (e) {}
     }
-    return res.status(500).json({ message: "Judge assignment failed: " + error.message });
+    const concurrentWrite = error.code === 112 || error.code === 251 ||
+      (typeof error.hasErrorLabel === "function" && error.hasErrorLabel("TransientTransactionError"));
+    return res.status(concurrentWrite ? 409 : 500).json({
+      message: concurrentWrite
+        ? "A concurrent judge assignment changed the schedule. Refresh and retry."
+        : "Judge assignment failed: " + error.message
+    });
   }
 };
 

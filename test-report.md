@@ -13,7 +13,7 @@ Audit date: 2026-12-20. The source tree was inspected, a complete 294-case check
 | BLOCKED | 0 numbered cases |
 | Total | 294 |
 
-Supplemental deployment checks are BLOCKED because no production HTTPS URL is configured; they are outside the numbered TC-001â€“TC-294 set.
+The original 294-case checklist counts above predate the supplemental isolated regression run documented in Section C.
 
 ## B. Test results
 
@@ -357,3 +357,21 @@ The production deployment completed after the initial audit. Vercel reported dep
 - Current-source API instance on port 5001 â€” login and role checks described above passed. Server stopped after the checks.
 - Mongoose schema validation â€” a venue-style audit record with `event: null` passed.
 - Existing configured API port 5000 â€” feature routes returned 404 during this audit.
+
+## C. Supplemental isolated regression run (2026-12-20)
+
+`npm run test:isolated` passed against a uniquely named temporary MongoDB database. No production records were used or changed. Results: 2 tests passed, 0 failed, 0 skipped. The API integration test covered canonical schedule times, stale session versions, venue collision rejection, simultaneous venue reservations (one accepted, one rejected), participant conflict on registration and rescheduling, judge overlap rejection, cancellation blocked after attendance opens, event cancellation cleanup, payment and refund entitlement handling, public cancellation notices, team member invoice access, concurrent refund settlements, and refusal to republish a canceled event. The unit check covered adjacent and overlapping time ranges.
+
+The previous 294-row checklist in this report is historical and does not yet classify each new isolated assertion under its own row. The current code changes and targeted evidence are summarized in Section D; they do not turn unexecuted rows into passes. Production fixture readiness remains limited: the live festival currently lacks the required event/state/account coverage and has a festival clock less than seven days before its first date. Production fixtures were left untouched.
+
+## D. Corrections made during this audit
+
+- Serialize venue and judge schedule changes and reject conflicting participant/judge sessions.
+- Check participant conflicts during first registration and rescheduling, and allow teammates to open their shared entry invoice.
+- Handle waiting-list conflicts, unique entry identifiers, and refund entitlements for voluntary withdrawal and organizer cancellation.
+- Cancel events consistently across entries, payments, invitations, teams, schedules, and public notices; prevent cancellation after attendance starts and prevent republishing canceled events.
+- Serialize refund and payment changes, reject invalid payment/refund amounts, and fix custom entry ID invoice lookup.
+- Show public cancellation notices and next deadlines on the home page.
+- Close the transaction on superseded appeal rejection.
+
+Frontend production build passed. Backend syntax checks passed for all controllers changed in this audit.

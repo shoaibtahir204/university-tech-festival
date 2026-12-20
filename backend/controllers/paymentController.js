@@ -38,6 +38,9 @@ const submitPayment = async (req, res) => {
       return res.status(404).json({ message: "Invoice not found." });
     }
 
+    invoice.financialRevision = (invoice.financialRevision || 0) + 1;
+    await invoice.save({ session });
+
     const entry = await Entry.findById(invoice.entry).session(session);
     if (!entry) {
       await session.abortTransaction();
@@ -75,11 +78,16 @@ const submitPayment = async (req, res) => {
     }
 
     const outstanding = invoice.outstandingBalance;
-    if (amount < outstanding) {
+    if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({ message: "Payment amount must be a positive whole number of rupees." });
+    }
+    if (amount !== outstanding) {
       await session.abortTransaction();
       session.endSession();
       return res.status(400).json({
-        message: `Payment must cover the full outstanding balance of PKR ${outstanding}. Partial payments are not allowed.`
+        message: `Payment must equal the full outstanding balance of PKR ${outstanding}. Partial and excess payments are not allowed.`
       });
     }
 
@@ -152,7 +160,13 @@ const submitPayment = async (req, res) => {
       try { await session.abortTransaction(); } catch (e) {}
       try { session.endSession(); } catch (e) {}
     }
-    return res.status(500).json({ message: "Payment submission failed: " + error.message });
+    const concurrentWrite = error.code === 112 || error.code === 251 ||
+      (typeof error.hasErrorLabel === "function" && error.hasErrorLabel("TransientTransactionError"));
+    return res.status(concurrentWrite ? 409 : 500).json({
+      message: concurrentWrite
+        ? "A concurrent payment submission changed this invoice. Refresh and retry."
+        : "Payment submission failed: " + error.message
+    });
   }
 };
 
@@ -253,7 +267,13 @@ const verifyPayment = async (req, res) => {
       try { await session.abortTransaction(); } catch (e) {}
       try { session.endSession(); } catch (e) {}
     }
-    return res.status(500).json({ message: "Payment verification failed: " + error.message });
+    const concurrentWrite = error.code === 112 || error.code === 251 ||
+      (typeof error.hasErrorLabel === "function" && error.hasErrorLabel("TransientTransactionError"));
+    return res.status(concurrentWrite ? 409 : 500).json({
+      message: concurrentWrite
+        ? "A concurrent payment decision changed this invoice. Refresh and retry."
+        : "Payment verification failed: " + error.message
+    });
   }
 };
 

@@ -27,7 +27,7 @@ function formatDateTime(iso) {
   });
 }
 
-function statusBadge(status) {
+function StatusBadge({ status }) {
   const styles = {
     Unpaid: "bg-yellow-100 text-yellow-700",
     PartiallyPaid: "bg-blue-100 text-blue-700",
@@ -64,8 +64,9 @@ export default function InvoicePayment() {
       setLoading(true);
       const res = await api.get("/api/registrations/my");
       const regs = res.data.registrations || [];
-      const confirmed = regs.filter(r => r.status === "Confirmed");
-      setEntries(confirmed);
+      setEntries(regs.filter((registration) =>
+        ["Confirmed", "Withdrawn"].includes(registration.status)
+      ));
     } catch (err) {
       setError("Failed to load registrations.");
     } finally {
@@ -172,7 +173,8 @@ export default function InvoicePayment() {
           <div role="dialog" aria-modal="true" className="relative z-10 w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-indigo-600" /> Submit Payment
+                <CreditCard className="w-5 h-5 text-indigo-600" />
+                {selectedInvoice.status === "Voided" ? "Financial Statement" : "Invoice and Payment"}
               </h2>
               <button type="button" onClick={() => setPayOpen(false)} className="p-2 text-gray-400 hover:text-gray-600 rounded-lg">
                 <X className="w-5 h-5" />
@@ -194,12 +196,26 @@ export default function InvoicePayment() {
               <p className="text-sm text-gray-600 mb-2">
                 <span className="font-semibold">Outstanding Balance:</span> PKR {selectedInvoice.outstandingBalance}
               </p>
+              <p className="text-sm text-gray-600 mb-2">
+                <span className="font-semibold">Refund Entitlement:</span> PKR {selectedInvoice.refundEntitlement || 0}
+              </p>
+              <p className="text-sm text-gray-600 mb-2">
+                <span className="font-semibold">Refunds Paid:</span> PKR {selectedInvoice.refundsPaid || 0}
+              </p>
+              <p className="text-sm text-gray-600 mb-2">
+                <span className="font-semibold">Refund Still Due:</span> PKR {selectedInvoice.refundStillDue || 0}
+              </p>
+              {(selectedInvoice.refunds || []).map((refund) => (
+                <p key={refund.transactionId} className="text-xs text-gray-500 mb-1">
+                  Refund {refund.transactionId}: PKR {refund.amount}
+                </p>
+              ))}
               <p className="text-sm text-gray-600">
-                <span className="font-semibold">Status:</span> <statusBadge status={selectedInvoice.status} />
+                <span className="font-semibold">Status:</span> <StatusBadge status={selectedInvoice.status} />
               </p>
             </div>
             {payError && <p className="text-sm text-red-600 mb-4">{payError}</p>}
-            <form onSubmit={handlePaySubmit} className="space-y-4">
+            {selectedInvoice.status !== "Voided" && selectedInvoice.outstandingBalance > 0 && <form onSubmit={handlePaySubmit} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Payment Reference</label>
                 <p className="text-xs text-gray-500 mb-1">Must be unique across the festival. Case-insensitive.</p>
@@ -216,7 +232,7 @@ export default function InvoicePayment() {
                 </button>
                 <button type="button" onClick={() => setPayOpen(false)} className="modal-secondary-action">Cancel</button>
               </div>
-            </form>
+            </form>}
           </div>
         </div>
       )}

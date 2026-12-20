@@ -38,7 +38,7 @@ const paymentSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["Pending", "Verified", "Rejected"],
+      enum: ["Pending", "Verified", "Rejected", "Voided"],
       default: "Pending",
       index: true
     },

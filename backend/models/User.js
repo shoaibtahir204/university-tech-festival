@@ -45,6 +45,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["Admin", "Organizer", "Participant", "Judge"],
       default: "Participant"
+    },
+
+    scheduleRevision: {
+      type: Number,
+      default: 0,
+      min: 0
     }
   },
   { timestamps: true }

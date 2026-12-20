@@ -4,6 +4,7 @@ const Entry = require("../models/Entry");
 const Event = require("../models/Event");
 const User = require("../models/User");
 const Payment = require("../models/Payment");
+const RefundInstallment = require("../models/RefundInstallment");
 const mongoose = require("mongoose");
 const AuditTrail = require("../models/AuditTrail");
 
@@ -84,11 +85,11 @@ const getInvoiceByEntry = async (req, res) => {
   try {
     const { entryId } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(entryId)) {
+    if (typeof entryId !== "string" || !entryId.trim()) {
       return res.status(400).json({ message: "Invalid entry ID." });
     }
 
-    const entry = await Entry.findOne({ entryId });
+    const entry = await Entry.findOne({ entryId: entryId.trim() }).populate("event", "organizer");
     if (!entry) {
       return res.status(404).json({ message: "Entry not found." });
     }
@@ -114,11 +115,13 @@ const getInvoiceByEntry = async (req, res) => {
     }
 
     const payments = await Payment.find({ invoice: invoice._id }).sort({ submittedAt: 1 });
+    const refunds = await RefundInstallment.find({ entry: entry._id }).sort({ settledAt: 1 });
+    const refundsPaid = refunds.reduce((sum, installment) => sum + installment.amount, 0);
 
     return res.status(200).json({
       invoice: {
         id: invoice._id,
-        entryId: invoice.entry,
+        entryId: entry.entryId,
         event: invoice.event,
         participant: invoice.participant,
         originalFee: invoice.originalFee,
@@ -130,6 +133,14 @@ const getInvoiceByEntry = async (req, res) => {
         registrationWindowEnd: invoice.registrationWindowEnd,
         verifiedAmount: invoice.verifiedAmount,
         outstandingBalance: invoice.outstandingBalance,
+        refundEntitlement: invoice.refundEntitlement || 0,
+        refundsPaid,
+        refundStillDue: Math.max(0, (invoice.refundEntitlement || 0) - refundsPaid),
+        refunds: refunds.map((installment) => ({
+          transactionId: installment.transactionId,
+          amount: installment.amount,
+          settledAt: installment.settledAt
+        })),
         status: invoice.status,
         createdAt: invoice.createdAt
       },

@@ -10,6 +10,12 @@ const {
   notifyRegistrationDecision
 } = require("../services/notificationService");
 const AuditTrail = require("../models/AuditTrail");
+const {
+  findParticipantConflict,
+  findJudgeConflict,
+  sessionsOverlap
+} = require("../services/schedulingService");
+const { settleGlobalWaitingList } = require("./registrationController");
 
 const TIME_SLOT_REGEX = /^([0-1]?[0-9]|2[0-3]):(00|30)$/;
 
@@ -50,14 +56,6 @@ const validateSessionTime = (startTime, endTime) => {
   return null;
 };
 
-const sessionsOverlap = (aStart, aEnd, bStart, bEnd) => {
-  const aS = timeToMinutes(aStart);
-  const aE = timeToMinutes(aEnd);
-  const bS = timeToMinutes(bStart);
-  const bE = timeToMinutes(bEnd);
-  return aS < bE && bS < aE;
-};
-
 const allocateSession = async (req, res) => {
   let session;
   try {
@@ -65,7 +63,8 @@ const allocateSession = async (req, res) => {
       return res.status(403).json({ message: "Only organizers can schedule events." });
     }
 
-    const { eventId, venueId, festivalDay, startTime, endTime } = req.body;
+    const { eventId, venueId, festivalDay } = req.body;
+    let { startTime, endTime } = req.body;
 
     if (!eventId || !venueId || !festivalDay || !startTime || !endTime) {
       return res.status(400).json({ message: "All scheduling fields are required." });
@@ -82,6 +81,8 @@ const allocateSession = async (req, res) => {
     if (timeError) {
       return res.status(400).json({ message: timeError });
     }
+    startTime = startTime.padStart(5, "0");
+    endTime = endTime.padStart(5, "0");
 
     const festival = await Festival.findOne();
     if (!festival) {
@@ -131,6 +132,18 @@ const allocateSession = async (req, res) => {
       }
     }
 
+    const lockedVenueIds = [...new Set([
+      venueId.toString(),
+      ...(existing ? [existing.venue.toString()] : [])
+    ])].sort();
+    for (const lockedVenueId of lockedVenueIds) {
+      await Venue.updateOne(
+        { _id: lockedVenueId },
+        { $inc: { scheduleRevision: 1 } },
+        { session }
+      );
+    }
+
     if (festivalDay < 1 || festivalDay > 3 || !Number.isInteger(festivalDay)) {
       await session.abortTransaction();
       session.endSession();
@@ -139,6 +152,7 @@ const allocateSession = async (req, res) => {
 
     const venueConflict = await SessionAllocation.findOne({
       venue: venueId,
+      event: { $ne: event._id },
       festivalDay,
       $and: [
         { startTime: { $lt: endTime } },
@@ -161,52 +175,44 @@ const allocateSession = async (req, res) => {
       });
     }
 
-    if (isFirstAllocation) {
-      const confirmedEntries = await Entry.find({
-        event: event._id,
-        status: "Confirmed"
-      }).populate("members.user", "_id").session(session).lean();
+    const confirmedEntries = await Entry.find({
+      event: event._id,
+      status: "Confirmed"
+    }).select("members.user").session(session).lean();
+    const memberUserIds = [...new Set(confirmedEntries.flatMap((entry) =>
+      entry.members.map((member) => member.user.toString())
+    ))];
+    const participantConflict = await findParticipantConflict({
+      eventId: event._id,
+      memberIds: memberUserIds,
+      festivalDay,
+      startTime,
+      endTime,
+      session
+    });
+    if (participantConflict) {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(409).json({
+        message: "A confirmed participant cannot attend overlapping sessions.",
+        conflict: { type: "ParticipantConflict", ...participantConflict }
+      });
+    }
 
-      const memberUserIds = new Set();
-      for (const e of confirmedEntries) {
-        for (const m of e.members) {
-          memberUserIds.add(m.user._id.toString());
-        }
-      }
-
-      const participantAllocations = await SessionAllocation.find({
-        event: { $ne: event._id }
-      }).session(session).lean();
-
-      for (const alloc of participantAllocations) {
-        if (!sessionsOverlap(startTime, endTime, alloc.startTime, alloc.endTime)) continue;
-        if (alloc.festivalDay !== festivalDay) continue;
-
-        const allocEntries = await Entry.find({
-          event: alloc.event,
-          status: "Confirmed"
-        }).populate("members.user", "_id").session(session).lean();
-
-        for (const e of allocEntries) {
-          for (const m of e.members) {
-            if (memberUserIds.has(m.user._id.toString())) {
-              await session.abortTransaction();
-              session.endSession();
-              const ev = await Event.findById(alloc.event).select("code title");
-              return res.status(409).json({
-                message: "A confirmed participant cannot attend overlapping sessions.",
-                conflict: {
-                  type: "ParticipantConflict",
-                  user: m.user._id.toString(),
-                  event: ev ? ev.code : "Unknown",
-                  startTime: alloc.startTime,
-                  endTime: alloc.endTime
-                }
-              });
-            }
-          }
-        }
-      }
+    const judgeConflict = await findJudgeConflict({
+      competitionId: event._id,
+      festivalDay,
+      startTime,
+      endTime,
+      session
+    });
+    if (judgeConflict) {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(409).json({
+        message: "An assigned judge has an overlapping session.",
+        conflict: { type: "JudgeConflict", ...judgeConflict }
+      });
     }
 
     if (existing) {
@@ -288,6 +294,12 @@ const allocateSession = async (req, res) => {
       console.error("Notification failed:", notifyErr.message);
     }
 
+    try {
+      await settleGlobalWaitingList(festival.festivalClock);
+    } catch (settleErr) {
+      console.error("Waiting-list settlement after scheduling failed:", settleErr.message);
+    }
+
     return res.status(201).json({
       message: isFirstAllocation ? "Event scheduled successfully." : "Event rescheduled successfully.",
       allocation: saved
@@ -297,7 +309,13 @@ const allocateSession = async (req, res) => {
       try { await session.abortTransaction(); } catch (e) {}
       try { session.endSession(); } catch (e) {}
     }
-    return res.status(500).json({ message: "Scheduling failed: " + error.message });
+    const concurrentWrite = error.code === 112 || error.code === 251 ||
+      (typeof error.hasErrorLabel === "function" && error.hasErrorLabel("TransientTransactionError"));
+    return res.status(concurrentWrite ? 409 : 500).json({
+      message: concurrentWrite
+        ? "A concurrent schedule change occurred. Refresh the allocation and retry."
+        : "Scheduling failed: " + error.message
+    });
   }
 };
 

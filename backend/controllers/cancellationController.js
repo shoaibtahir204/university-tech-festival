@@ -54,10 +54,10 @@ const cancelEvent = async (req, res) => {
     }
 
     const attendance = await Attendance.findOne({ event: event._id }).session(session);
-    if (attendance && attendance.status !== "Open") {
+    if (attendance) {
       await session.abortTransaction();
       session.endSession();
-      return res.status(400).json({ message: "Cannot cancel event after attendance has been finalized." });
+      return res.status(400).json({ message: "Cannot cancel an event after attendance has opened." });
     }
 
     const festival = await Festival.findOne().session(session);
@@ -81,24 +81,80 @@ const cancelEvent = async (req, res) => {
       { session }
     );
 
-    const activeEntries = await Entry.find({
-      event: event._id,
-      status: { $in: ["Confirmed", "Waiting"] }
-    }).session(session);
+    const allEntries = await Entry.find({ event: event._id }).session(session);
+    const activeEntries = allEntries.filter((entry) =>
+      ["Confirmed", "Waiting"].includes(entry.status)
+    );
+    const affectedRecipients = new Map();
 
-    for (const entry of activeEntries) {
-      entry.status = "Withdrawn";
-      entry.withdrawnAt = new Date();
-      entry.withdrawalReason = reason || "Event canceled by administrator.";
-      entry.blockingMembers = [];
-      await entry.save({ session });
+    for (const entry of allEntries) {
+      const wasActive = ["Confirmed", "Waiting"].includes(entry.status);
+      const invoice = await Invoice.findOne({ entry: entry._id }).session(session);
+      let refundChanged = false;
+      if (invoice) {
+        const previousEntitlement = invoice.refundEntitlement || 0;
+        const nextEntitlement = invoice.verifiedAmount || 0;
+        const previousOutstanding = invoice.outstandingBalance;
+        refundChanged = previousEntitlement !== nextEntitlement;
+        invoice.refundEntitlement = nextEntitlement;
+        invoice.outstandingBalance = 0;
+        invoice.status = "Voided";
+        invoice.financialRevision = (invoice.financialRevision || 0) + 1;
+        await invoice.save({ session });
 
-      if (entry.format === "Competition" && entry.team) {
-        await Team.findByIdAndUpdate(entry.team, {
-          $set: { status: "Unlocked", entry: null }
-        }, { session });
+        await Payment.updateMany(
+          { invoice: invoice._id, status: "Pending" },
+          { $set: { status: "Voided", decidedAt: new Date(), decidedBy: req.user.userId } },
+          { session }
+        );
+
+        if (wasActive || refundChanged) {
+          await AuditTrail.create([{
+            event: event._id,
+            actionType: "CancellationRefundEntitlement",
+            actor: req.user.userId,
+            festivalTimestamp: festivalClock,
+            beforeValues: {
+              refundEntitlement: previousEntitlement,
+              outstandingBalance: previousOutstanding
+            },
+            afterValues: {
+              refundEntitlement: nextEntitlement,
+              outstandingBalance: 0,
+              invoiceStatus: "Voided"
+            }
+          }], { session });
+        }
+      }
+
+      if (wasActive) {
+        entry.status = "Withdrawn";
+        entry.withdrawnAt = new Date();
+        entry.withdrawalType = "Cancellation";
+        entry.withdrawalReason = reason || "Event canceled by administrator.";
+        entry.blockingMembers = [];
+        await entry.save({ session });
+        if (entry.format === "Competition" && entry.team) {
+          await Team.findByIdAndUpdate(entry.team, {
+            $set: { status: "Unlocked", entry: null }
+          }, { session });
+        }
+      }
+
+      if (wasActive || refundChanged) {
+        for (const member of entry.members) {
+          const memberId = member.user.toString();
+          affectedRecipients.set(`${entry._id}:${memberId}`, {
+            memberId,
+            entryId: entry._id,
+            teamId: entry.team || null
+          });
+        }
       }
     }
+
+    event.status = "Canceled";
+    await event.save({ session });
 
     const cancellation = await Cancellation.create([{
       event: event._id,
@@ -129,18 +185,15 @@ const cancelEvent = async (req, res) => {
     session.endSession();
 
     try {
-      const confirmedEntries = activeEntries.filter(e => e.status === "Confirmed");
-      for (const entry of confirmedEntries) {
-        for (const m of entry.members) {
-          await notifyWithdrawal(
-            m.user.toString(),
-            event,
-            cancelDoc.reason,
-            entry.team ? undefined : null,
-            entry._id,
-            entry.team
-          );
-        }
+      for (const recipient of affectedRecipients.values()) {
+        await notifyWithdrawal(
+          recipient.memberId,
+          event,
+          cancelDoc.reason || "Event canceled by administrator.",
+          recipient.teamId ? undefined : null,
+          recipient.entryId,
+          recipient.teamId
+        );
       }
     } catch (notifyErr) {
       console.error("Notification failed:", notifyErr.message);
@@ -184,7 +237,20 @@ const getCancellations = async (req, res) => {
   }
 };
 
+const getPublicCancellations = async (_req, res) => {
+  try {
+    const cancellations = await Cancellation.find({})
+      .populate("event", "code title")
+      .select("event publicRecord canceledAt reason")
+      .sort({ canceledAt: -1 });
+    return res.status(200).json({ cancellations });
+  } catch (error) {
+    return res.status(500).json({ message: "Failed to load public cancellations." });
+  }
+};
+
 module.exports = {
   cancelEvent,
-  getCancellations
+  getCancellations,
+  getPublicCancellations
 };

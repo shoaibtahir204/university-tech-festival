@@ -5,6 +5,9 @@ const Entry = require("../models/Entry");
 const mongoose = require("mongoose");
 
 const getRegistrationState = (event, festivalClock) => {
+  if (event.status === "Canceled") {
+    return "Canceled";
+  }
   if (event.status !== "Published") {
     return "Draft";
   }
@@ -481,6 +484,12 @@ const updateEvent = async (req, res) => {
       }
     }
 
+    if (eventWithSession.status === "Canceled") {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({ message: "Canceled events cannot be edited." });
+    }
+
     await eventWithSession.save({ session });
 
     if (eventWithSession.status === "Published") {
@@ -562,6 +571,12 @@ const publishEvent = async (req, res) => {
       return res.status(400).json({
         message: "This event is already published."
       });
+    }
+
+    if (eventWithSession.status === "Canceled") {
+      await session.abortTransaction();
+      session.endSession();
+      return res.status(400).json({ message: "Canceled events cannot be published." });
     }
 
     if (festival.festivalClock >= eventWithSession.openingAt) {

@@ -186,6 +186,8 @@ const decideAppeal = async (req, res) => {
     }
 
     if (appeal.publicationVersion !== currentPublication.version) {
+      await session.abortTransaction();
+      session.endSession();
       return res.status(400).json({
         message: "This appeal was filed against a superseded ranking. A fresh review against the current version is required.",
         currentVersion: currentPublication.version,
